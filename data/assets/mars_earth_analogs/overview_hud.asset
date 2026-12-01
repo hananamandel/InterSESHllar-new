@@ -42,10 +42,10 @@ local OverlayLegendHUD = {
 local defaultGalleryTexture = asset.resource("./textures/sites/aralkum_1_aerial.png")
 
 local SiteGallerySlots = {
-  { id = "SiteGalleryHUD1", name = "Site Gallery HUD 1", rae = { 2.0,  0.42,  0.16 } },
-  { id = "SiteGalleryHUD2", name = "Site Gallery HUD 2", rae = { 2.0, -0.44,  0.15 } },
-  { id = "SiteGalleryHUD3", name = "Site Gallery HUD 3", rae = { 2.0,  0.46,  0.04 } },
-  { id = "SiteGalleryHUD4", name = "Site Gallery HUD 4", rae = { 2.0, -0.42,  0.04 } }
+  { id = "SiteGalleryHUD1", name = "Site Gallery HUD 1", rae = { 1.85,  0.62,  0.34 } },
+  { id = "SiteGalleryHUD2", name = "Site Gallery HUD 2", rae = { 1.85, -0.62,  0.34 } },
+  { id = "SiteGalleryHUD3", name = "Site Gallery HUD 3", rae = { 1.85,  0.85,  0.16 } },
+  { id = "SiteGalleryHUD4", name = "Site Gallery HUD 4", rae = { 1.85, -0.85,  0.16 } }
 }
 
 local SiteGalleryHUDs = {}
@@ -62,7 +62,7 @@ for _, slot in ipairs(SiteGallerySlots) do
     RadiusAzimuthElevation = slot.rae,
     UsePerspectiveProjection = true,
     FaceCamera = true,
-    Scale = 0.50
+    Scale = 0.60
   })
 end
 
