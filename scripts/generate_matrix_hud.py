@@ -63,9 +63,9 @@ SCORING_SPEC = {
         ("specific_humidity_g_kg", 5.0),
     ],
     "radiation": [
+        # UVB excluded from comparison matrix per user specification
         ("solar_radiation_mj_m2_day", 15.0),
         ("uva_irradiance_w_m2", 5.0),
-        ("uvb_irradiance_w_m2", 0.5),
     ],
 }
 
@@ -248,13 +248,13 @@ def build_rows_data(weights=None):
             'cat_key': 'radiation',
             'title': f"5. Solar & UV Radiation (w:{norm_w['radiation']*100:.0f}%)",
             'color': (234, 179, 8),
-            'mars_baseline': f"Gale: {mars_m['solar_radiation_mj_m2_day']:.2f} MJ | UVA {mars_m['uva_irradiance_w_m2']:.2f} | UVB {mars_m['uvb_irradiance_w_m2']:.2f}",
+            'mars_baseline': f"Gale: {mars_m['solar_radiation_mj_m2_day']:.2f} MJ | UVA {mars_m['uva_irradiance_w_m2']:.2f} W/m²",
             'values': {
                 s: {
                     'pct': f"{RAW_CAT_SCORES[s]['radiation']:.1f}%",
                     'lead': (s == cat_leaders['radiation']),
                     'd1': f"{m(s,'solar_radiation_mj_m2_day'):.2f} MJ/m²/d Solar Flux",
-                    'd2': f"UVA: {m(s,'uva_irradiance_w_m2'):.2f} W/m² | UVB: {m(s,'uvb_irradiance_w_m2'):.3f} W/m²",
+                    'd2': f"UVA: {m(s,'uva_irradiance_w_m2'):.2f} W/m²",
                     'bar': RAW_CAT_SCORES[s]['radiation']
                 } for s in ('mcmurdo', 'lut', 'aralkum', 'uyuni')
             }
