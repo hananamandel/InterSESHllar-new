@@ -2994,7 +2994,8 @@ document.addEventListener("DOMContentLoaded", () => {
       { file: "mcmurdo_3_microbiology.png", w: 717, h: 473, slot: "SiteGalleryHUD3", lineSlot: "SiteCalloutLine3", startMs: 21500, endMs: 32500, r: 2.0, az: 0.44, el: 0.02, scale: 0.40 }
     ],
     lut: [
-      { file: "lut_1_kaluts.png", w: 1023, h: 642, slot: "SiteGalleryHUD1", lineSlot: "SiteCalloutLine1", startMs: 4500, endMs: 30000, r: 2.0, az: 0.38, el: 0.15, scale: 0.44, isHeroLut: true }
+      { file: "lut_1_kaluts.png", w: 1023, h: 642, slot: "SiteGalleryHUD1", lineSlot: "SiteCalloutLine1", startMs: 2500, endMs: 18500, r: 2.0, az: 0.38, el: 0.16, scale: 0.42 },
+      { file: "lut_2_aerial.png", w: 720, h: 480, slot: "SiteGalleryHUD2", lineSlot: "SiteCalloutLine2", startMs: 17000, endMs: 33000, r: 2.0, az: -0.38, el: 0.16, scale: 0.42 }
     ],
     uyuni: [
       { file: "uyuni_1_aerial.png", w: 1280, h: 719, slot: "SiteGalleryHUD1", lineSlot: "SiteCalloutLine1", startMs: 1500, endMs: 10000, r: 2.0, az: -0.38, el: 0.16, scale: 0.40 },
