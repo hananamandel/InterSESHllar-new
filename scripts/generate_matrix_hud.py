@@ -12,16 +12,81 @@ Strictly implementing the user specification:
 
 import os
 import sys
+import math
+import json
+import subprocess
 import argparse
 from PIL import Image, ImageDraw, ImageFont
 
 WIDTH = 1600
 HEIGHT = 1020
 
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TEAM_DATA_JS = os.path.join(REPO_ROOT, "user", "webpanels", "mars_earth_analogs", "js", "team-data.js")
 OUTPUT_DIRS = [
-    os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "assets", "mars_earth_analogs", "textures"),
+    os.path.join(REPO_ROOT, "data", "assets", "mars_earth_analogs", "textures"),
     r"C:\OpenSpace\OpenSpace-0.22.1\data\assets\mars_earth_analogs\textures"
 ]
+
+def load_team_data():
+    """Load window.TEAM_DATA directly from team-data.js so HUD PNGs stay synced with app.js."""
+    node_script = (
+        'const fs=require("fs"),vm=require("vm");'
+        'const ctx={window:{}};'
+        f'vm.runInNewContext(fs.readFileSync({json.dumps(TEAM_DATA_JS)},"utf8"),ctx);'
+        'console.log(JSON.stringify(ctx.window.TEAM_DATA));'
+    )
+    out = subprocess.check_output(["node", "-e", node_script], encoding="utf-8")
+    return json.loads(out)
+
+TEAM_DATA = load_team_data()
+
+SCORING_SPEC = {
+    "thermal": [
+        ("avg_2m_air_temp_c", 20.0),
+        ("mean_daily_min_air_temp_c", 20.0),
+        ("mean_daily_max_air_temp_c", 20.0),
+        ("mean_daily_temp_range_c", 20.0),
+        ("surface_temp_c", 20.0),
+    ],
+    "astrobiology": [
+        ("soil_ph", 1.5),
+        ("soil_organic_carbon_g_kg", 5.0),
+        ("soil_bulk_density_kg_dm3", 0.40),
+    ],
+    "dynamics": [
+        # Pressure ignored per user specification
+        ("avg_wind_speed_ms", 5.0),
+    ],
+    "moisture": [
+        # Relative humidity & precip ignored; absolute (specific) humidity only
+        ("specific_humidity_g_kg", 5.0),
+    ],
+    "radiation": [
+        ("solar_radiation_mj_m2_day", 15.0),
+        ("uva_irradiance_w_m2", 5.0),
+        ("uvb_irradiance_w_m2", 0.5),
+    ],
+}
+
+def compute_category_scores():
+    mars_m = TEAM_DATA["mars_gale"]["metrics"]
+    scores = {}
+    for site_key in ("mcmurdo", "lut", "aralkum", "uyuni"):
+        site_m = TEAM_DATA[site_key]["metrics"]
+        scores[site_key] = {}
+        for cat_key, params in SCORING_SPEC.items():
+            diffs = []
+            for p_key, tol in params:
+                ev = site_m.get(p_key)
+                mv = mars_m.get(p_key)
+                if ev is not None and mv is not None:
+                    diffs.append(abs(float(ev) - float(mv)) / tol)
+            dc = math.sqrt(sum(d * d for d in diffs) / len(diffs)) if diffs else 0.0
+            scores[site_key][cat_key] = round(100.0 * math.exp(-dc), 1)
+    return scores
+
+RAW_CAT_SCORES = compute_category_scores()
 
 def get_font(size, bold=False):
     names = ["segoeuib.ttf", "arialbd.ttf", "calibrib.ttf"] if bold else ["segoeui.ttf", "arial.ttf", "calibri.ttf"]
@@ -45,13 +110,7 @@ FONT_DETAIL_1 = get_font(13, bold=True)
 FONT_DETAIL_2 = get_font(12, bold=False)
 FONT_FOOTER = get_font(15, bold=False)
 
-# Category base scores
-RAW_CAT_SCORES = {
-    'mcmurdo': {'thermal': 62.4, 'astrobiology': 94.4, 'dynamics': 41.9, 'moisture': 49.4, 'radiation': 67.9},
-    'lut':     {'thermal': 18.7, 'astrobiology': 77.6, 'dynamics': 61.8, 'moisture': 80.8, 'radiation': 54.9},
-    'aralkum': {'thermal': 26.5, 'astrobiology': 52.1, 'dynamics': 46.2, 'moisture': 44.9, 'radiation': 75.8},
-    'uyuni':   {'thermal': 28.7, 'astrobiology': 45.5, 'dynamics': 66.6, 'moisture': 45.4, 'radiation': 46.6}
-}
+# Category telemetry populated dynamically from TEAM_DATA
 
 DEFAULT_ANALOGS = [
     {
@@ -110,71 +169,92 @@ def build_rows_data(weights=None):
         elif rank_idx == 3: suffix = "RD"
         rank_map[s_key] = f"{rank_idx}{suffix} RANK"
 
-    # Category telemetry descriptions
+    # Category leaders
+    cat_leaders = {}
+    for cat_key in ('thermal', 'astrobiology', 'dynamics', 'moisture', 'radiation'):
+        best_site = max(('mcmurdo', 'lut', 'aralkum', 'uyuni'), key=lambda s: RAW_CAT_SCORES[s][cat_key])
+        cat_leaders[cat_key] = best_site
+
+    def m(site_key, field):
+        return TEAM_DATA[site_key]['metrics'][field]
+
+    mars_m = TEAM_DATA['mars_gale']['metrics']
+
+    # Category telemetry rows pulled strictly from TEAM_DATA
     rows = [
         {
             'cat_key': 'thermal',
             'title': f"1. Thermal Conditions (w:{norm_w['thermal']*100:.0f}%)",
-            'icon': "🌡️",
             'color': (249, 115, 22),
-            'mars_baseline': "Gale Baseline: -53.7 °C Mean Air | ΔT 58.7 °C",
+            'mars_baseline': f"Gale: {mars_m['avg_2m_air_temp_c']:.2f} °C Mean | ΔT {mars_m['mean_daily_temp_range_c']:.2f} °C",
             'values': {
-                'mcmurdo': {'pct': "62.4% ★", 'lead': True,  'd1': "-50.70 °C Mean Air  |  TS: -25.58 °C", 'd2': "Diurnal ΔT: 45.68 °C  (-58 °C Winter Low)", 'bar': 62.4},
-                'lut':     {'pct': "18.7%",   'lead': False, 'd1': "26.60 °C Mean Air  |  TS: 70.70 °C",  'd2': "Diurnal ΔT: 15.64 °C  (+51 °C Summer High)", 'bar': 18.7},
-                'aralkum': {'pct': "26.5%",   'lead': False, 'd1': "10.66 °C Mean Air  |  TS: 12.95 °C",  'd2': "Diurnal ΔT: 4.36 °C  (-36 °C to +36 °C Range)", 'bar': 26.5},
-                'uyuni':   {'pct': "28.7%",   'lead': False, 'd1': "8.81 °C Mean Air   |  TS: 8.81 °C",   'd2': "Diurnal ΔT: 16.76 °C  (-18 °C Winter Low)", 'bar': 28.7}
+                s: {
+                    'pct': f"{RAW_CAT_SCORES[s]['thermal']:.1f}%",
+                    'lead': (s == cat_leaders['thermal']),
+                    'd1': f"{m(s,'avg_2m_air_temp_c'):.2f} °C Mean Air  |  TS: {m(s,'surface_temp_c'):.2f} °C",
+                    'd2': f"Tmin {m(s,'mean_daily_min_air_temp_c'):.2f} °C | Tmax {m(s,'mean_daily_max_air_temp_c'):.2f} °C | ΔT {m(s,'mean_daily_temp_range_c'):.2f} °C",
+                    'bar': RAW_CAT_SCORES[s]['thermal']
+                } for s in ('mcmurdo', 'lut', 'aralkum', 'uyuni')
             }
         },
         {
             'cat_key': 'astrobiology',
             'title': f"2. Chemical/Mineral (w:{norm_w['astrobiology']*100:.0f}%)",
-            'icon': "🧪",
             'color': (168, 85, 247),
-            'mars_baseline': "Gale: pH 7.80 | SOC 0.10 g/kg | BD 1.58 kg/dm³",
+            'mars_baseline': f"Gale: pH {mars_m['soil_ph']:.2f} | SOC {mars_m['soil_organic_carbon_g_kg']:.2f} | BD {mars_m['soil_bulk_density_kg_dm3']:.2f}",
             'values': {
-                'mcmurdo': {'pct': "94.4% ★", 'lead': True,  'd1': "pH: 7.80  |  SOC: 0.25 g/kg (97% Match)", 'd2': "Bulk Density: 1.52 kg/dm³ | Cryptoendolithic", 'bar': 94.4},
-                'lut':     {'pct': "77.6%",   'lead': False, 'd1': "pH: 7.94  |  SOC: 2.06 g/kg (68% Match)", 'd2': "Bulk Density: 1.46 kg/dm³ | Basalt Yardangs", 'bar': 77.6},
-                'aralkum': {'pct': "52.1%",   'lead': False, 'd1': "pH: 7.82  |  SOC: 54.45 g/kg (Seabed)",  'd2': "Bulk Density: 1.36 kg/dm³ | Sulfate Crust", 'bar': 52.1},
-                'uyuni':   {'pct': "45.5%",   'lead': False, 'd1': "pH: 7.78  |  SOC: 23.11 g/kg (Halite)",  'd2': "Bulk Density: 1.18 kg/dm³ | Porous Salt Crust", 'bar': 45.5}
+                s: {
+                    'pct': f"{RAW_CAT_SCORES[s]['astrobiology']:.1f}%",
+                    'lead': (s == cat_leaders['astrobiology']),
+                    'd1': f"pH: {m(s,'soil_ph'):.2f}  |  SOC: {m(s,'soil_organic_carbon_g_kg'):.2f} g/kg",
+                    'd2': f"Bulk Density: {m(s,'soil_bulk_density_kg_dm3'):.2f} kg/dm³",
+                    'bar': RAW_CAT_SCORES[s]['astrobiology']
+                } for s in ('mcmurdo', 'lut', 'aralkum', 'uyuni')
             }
         },
         {
             'cat_key': 'dynamics',
             'title': f"3. Atmospheric Dynamics (w:{norm_w['dynamics']*100:.0f}%)",
-            'icon': "💨",
             'color': (59, 130, 246),
-            'mars_baseline': "Gale Baseline: 3.50 m/s Wind | 0.76 kPa Pressure",
+            'mars_baseline': f"Gale: {mars_m['avg_wind_speed_ms']:.2f} m/s Wind (Pressure Ignored)",
             'values': {
-                'mcmurdo': {'pct': "41.9%",   'lead': False, 'd1': "3.74 m/s Mean Wind  (Gust: 22.8 m/s)",   'd2': "94.59 kPa Pressure | Katabatic Airflows", 'bar': 41.9},
-                'lut':     {'pct': "61.8%",   'lead': False, 'd1': "4.09 m/s Mean Wind  (Gust: 24.2 m/s)",   'd2': "97.43 kPa Pressure | 120-Day Summer Gale", 'bar': 61.8},
-                'aralkum': {'pct': "46.2%",   'lead': False, 'd1': "5.74 m/s Mean Wind  (Gust: 17.4 m/s)",   'd2': "101.10 kPa Pressure | Salt-Dust Storms", 'bar': 46.2},
-                'uyuni':   {'pct': "66.6% ★", 'lead': True,  'd1': "4.39 m/s Mean Wind  (Gust: 21.4 m/s)",   'd2': "64.93 kPa Hypobaric Altiplano Pressure", 'bar': 66.6}
+                s: {
+                    'pct': f"{RAW_CAT_SCORES[s]['dynamics']:.1f}%",
+                    'lead': (s == cat_leaders['dynamics']),
+                    'd1': f"{m(s,'avg_wind_speed_ms'):.2f} m/s Mean Wind (10m)",
+                    'd2': f"Delta vs Gale: {abs(m(s,'avg_wind_speed_ms') - mars_m['avg_wind_speed_ms']):.2f} m/s (PS ignored)",
+                    'bar': RAW_CAT_SCORES[s]['dynamics']
+                } for s in ('mcmurdo', 'lut', 'aralkum', 'uyuni')
             }
         },
         {
             'cat_key': 'moisture',
             'title': f"4. Atmospheric Moisture (w:{norm_w['moisture']*100:.0f}%)",
-            'icon': "💧",
             'color': (6, 182, 212),
-            'mars_baseline': "Gale Baseline: 7.44% RH | 0.00 mm/d Liquid Rain",
+            'mars_baseline': f"Gale: {mars_m['specific_humidity_g_kg']:.2f} g/kg Abs. Hum (RH Ignored)",
             'values': {
-                'mcmurdo': {'pct': "49.4%",   'lead': False, 'd1': "68.66% RH  |  QV: 0.80 g/kg Mixing",     'd2': "0.05 mm/d Precip (Hyper-Arid Polar Desert)", 'bar': 49.4},
-                'lut':     {'pct': "80.8% ★", 'lead': True,  'd1': "21.98% RH  |  QV: 3.87 g/kg Mixing",     'd2': "0.11 mm/d Sparse Rain (Hyper-Arid Core)", 'bar': 80.8},
-                'aralkum': {'pct': "44.9%",   'lead': False, 'd1': "70.58% RH  |  QV: 4.70 g/kg Mixing",     'd2': "0.37 mm/d Rain (Continental Arid Basin)", 'bar': 44.9},
-                'uyuni':   {'pct': "45.4%",   'lead': False, 'd1': "47.88% RH  |  QV: 3.39 g/kg Mixing",     'd2': "0.52 mm/d Rain (Arid High Altiplano)", 'bar': 45.4}
+                s: {
+                    'pct': f"{RAW_CAT_SCORES[s]['moisture']:.1f}%",
+                    'lead': (s == cat_leaders['moisture']),
+                    'd1': f"Abs. Humidity: {m(s,'specific_humidity_g_kg'):.3f} g/kg",
+                    'd2': f"vs Gale {mars_m['specific_humidity_g_kg']:.2f} g/kg (RH ignored)",
+                    'bar': RAW_CAT_SCORES[s]['moisture']
+                } for s in ('mcmurdo', 'lut', 'aralkum', 'uyuni')
             }
         },
         {
             'cat_key': 'radiation',
             'title': f"5. Solar & UV Radiation (w:{norm_w['radiation']*100:.0f}%)",
-            'icon': "☀️",
             'color': (234, 179, 8),
-            'mars_baseline': "Gale Baseline: 14.76 MJ/m²/d | UVB: 0.200 W/m²",
+            'mars_baseline': f"Gale: {mars_m['solar_radiation_mj_m2_day']:.2f} MJ | UVA {mars_m['uva_irradiance_w_m2']:.2f} | UVB {mars_m['uvb_irradiance_w_m2']:.2f}",
             'values': {
-                'mcmurdo': {'pct': "67.9%",   'lead': False, 'd1': "10.59 MJ/m²/d Downward Solar Flux",      'd2': "UVA: 8.65 W/m²  |  UVB: 0.12 W/m²", 'bar': 67.9},
-                'lut':     {'pct': "54.9%",   'lead': False, 'd1': "21.14 MJ/m²/d Solar Shortwave Flux",     'd2': "UVA: 14.86 W/m² |  UVB: 0.28 W/m²", 'bar': 54.9},
-                'aralkum': {'pct': "75.8% ★", 'lead': True,  'd1': "13.27 MJ/m²/d Solar Shortwave Flux",     'd2': "UVA: 10.26 W/m² |  UVB: 0.20 W/m² (Exact)", 'bar': 75.8},
-                'uyuni':   {'pct': "46.6%",   'lead': False, 'd1': "24.40 MJ/m²/d High Solar Irradiance",    'd2': "UVA: 16.50 W/m² |  UVB: 0.40 W/m² (High UV)", 'bar': 46.6}
+                s: {
+                    'pct': f"{RAW_CAT_SCORES[s]['radiation']:.1f}%",
+                    'lead': (s == cat_leaders['radiation']),
+                    'd1': f"{m(s,'solar_radiation_mj_m2_day'):.2f} MJ/m²/d Solar Flux",
+                    'd2': f"UVA: {m(s,'uva_irradiance_w_m2'):.2f} W/m² | UVB: {m(s,'uvb_irradiance_w_m2'):.3f} W/m²",
+                    'bar': RAW_CAT_SCORES[s]['radiation']
+                } for s in ('mcmurdo', 'lut', 'aralkum', 'uyuni')
             }
         }
     ]
@@ -186,7 +266,7 @@ def build_rows_data(weights=None):
         is_winner = (site == top_site)
         rank_label = rank_map[site]
         overall_values[site] = {
-            'pct': f"{score:.1f}%" + (" ★" if is_winner else ""),
+            'pct': f"{score:.1f}%",
             'lead': is_winner,
             'd1': f"{rank_label} • Weighted Match",
             'd2': f"Weighted MCDM Score across 5 Domains",
@@ -196,7 +276,6 @@ def build_rows_data(weights=None):
     rows.append({
         'cat_key': 'overall',
         'title': "WEIGHTED OVERALL MATCH",
-        'icon': "🎯",
         'color': (56, 189, 248),
         'is_overall': True,
         'mars_baseline': f"Decision Matrix Weights: T:{norm_w['thermal']*100:.0f}% A:{norm_w['astrobiology']*100:.0f}% D:{norm_w['dynamics']*100:.0f}% M:{norm_w['moisture']*100:.0f}% R:{norm_w['radiation']*100:.0f}%",
@@ -208,7 +287,7 @@ def build_rows_data(weights=None):
     for a in DEFAULT_ANALOGS:
         a_copy = dict(a)
         a_copy['rank'] = rank_map[a['key']]
-        a_copy['overall'] = f"{site_overall[a['key']]:.1f}%" + (" ★" if a['key'] == top_site else "")
+        a_copy['overall'] = f"{site_overall[a['key']]:.1f}%"
         analogs.append(a_copy)
 
     return analogs, rows, norm_w, top_site
@@ -315,13 +394,22 @@ def generate_comparison_matrix_card(weights=None, out_filename="hud_comparison_m
             draw.rectangle([x1, current_y, x2, current_y + row_h], fill=cell_bg)
             draw.line([x1, current_y, x1, current_y + row_h], fill=(45, 60, 90, 255), width=1)
 
-            # Prominent Percentage Match
+            # Prominent Percentage Match + Vector Leader Star (no missing-glyph box)
             pct_text = c_val['pct']
             pct_color = (255, 255, 255)
             if c_val['lead']:
                 pct_color = (56, 189, 248) if not is_overall else (120, 225, 255)
 
             draw.text((x1 + 12, current_y + 10), pct_text, font=FONT_PCT_VAL, fill=pct_color + (255,))
+            if c_val['lead']:
+                tb = draw.textbbox((x1 + 12, current_y + 10), pct_text, font=FONT_PCT_VAL)
+                scx, scy = tb[2] + 13, (tb[1] + tb[3]) / 2.0 + 1
+                star_pts = []
+                for k in range(10):
+                    ang = -math.pi / 2.0 + k * math.pi / 5.0
+                    rad = 8.0 if k % 2 == 0 else 3.4
+                    star_pts.append((scx + rad * math.cos(ang), scy + rad * math.sin(ang)))
+                draw.polygon(star_pts, fill=pct_color + (255,))
 
             # Mini Progress Bar
             bar_pct = c_val['bar']

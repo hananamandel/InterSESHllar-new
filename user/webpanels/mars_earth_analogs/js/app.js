@@ -431,7 +431,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const diffs = [];
     cat.parameters.forEach(p => {
-      if (p.isQualitative) return;
+      if (p.isQualitative || p.ignoreInScore) return;
       const earthVal = siteMetrics[p.key];
       const marsVal = marsMetrics[p.key];
       const dj = calcNormalizedDiff(p.key, earthVal, marsVal, p);
@@ -666,9 +666,10 @@ document.addEventListener("DOMContentLoaded", () => {
           label: "Atmospheric Surface Pressure",
           code: "PS",
           unit: "kPa",
-          desc: "Barometric air column pressure (0.76 kPa on Mars vs 101.3 kPa Earth sea-level).",
+          desc: "Barometric air column pressure (excluded from similarity matrix scoring).",
           source: "NASA POWER MERRA-2 & MSL REMS",
           isLogPressure: true,
+          ignoreInScore: true,
           tolerance: null,
           scale: null,
           getVal: (m) => formatNumber(m.surface_pressure_kpa, 2) + " kPa",
@@ -693,8 +694,9 @@ document.addEventListener("DOMContentLoaded", () => {
           label: "Relative Humidity (2m)",
           code: "RH2M",
           unit: "%",
-          desc: "Relative humidity bounds. Diurnal spikes at Gale allow transient deliquescence.",
+          desc: "Temperature-dependent relative humidity (excluded from matrix score; absolute humidity used instead).",
           source: "NASA POWER MERRA-2 & MSL REMS",
+          ignoreInScore: true,
           tolerance: 20.0,
           scale: 20.0,
           getVal: (m) => formatNumber(m.avg_relative_humidity_pct, 2) + " %",
@@ -702,23 +704,24 @@ document.addEventListener("DOMContentLoaded", () => {
         },
         {
           key: "specific_humidity_g_kg",
-          label: "Specific Humidity",
+          label: "Absolute / Specific Humidity",
           code: "QV2M",
           unit: "g/kg",
-          desc: "Absolute water vapor mixing ratio in the lower atmosphere.",
-          source: "NASA POWER MERRA-2 (QV2M)",
+          desc: "Absolute water vapor mixing ratio in the lower atmosphere (~0.04 g/kg on Mars).",
+          source: "NASA POWER MERRA-2 (QV2M) & MSL REMS",
           tolerance: 5.0,
           scale: 5.0,
           getVal: (m) => formatNumber(m.specific_humidity_g_kg, 3) + " g/kg",
-          getMarsVal: () => "0.694 g/kg"
+          getMarsVal: () => "0.04 g/kg"
         },
         {
           key: "avg_precipitation_mm_day",
           label: "Daily Precipitation",
           code: "PRECTOTCORR",
           unit: "mm/day",
-          desc: "Daily liquid rain rate. Mars experiences 0.0 mm/yr liquid precipitation.",
+          desc: "Daily liquid rain rate (context only; moisture score uses absolute humidity).",
           source: "NASA POWER MERRA-2",
+          ignoreInScore: true,
           tolerance: 1.0,
           scale: 1.0,
           getVal: (m) => formatNumber(m.avg_precipitation_mm_day, 2) + " mm/d",
@@ -760,7 +763,7 @@ document.addEventListener("DOMContentLoaded", () => {
           tolerance: 5.0,
           scale: 5.0,
           getVal: (m) => formatNumber(m.uva_irradiance_w_m2, 2) + " W/m²",
-          getMarsVal: () => "0.62 W/m²"
+          getMarsVal: () => "27.55 W/m²"
         },
         {
           key: "uvb_irradiance_w_m2",
@@ -772,7 +775,7 @@ document.addEventListener("DOMContentLoaded", () => {
           tolerance: 0.5,
           scale: 0.5,
           getVal: (m) => formatNumber(m.uvb_irradiance_w_m2, 3) + " W/m²",
-          getMarsVal: () => "0.200 W/m²"
+          getMarsVal: () => "5.33 W/m²"
         }
       ]
     }
@@ -981,6 +984,8 @@ document.addEventListener("DOMContentLoaded", () => {
             let matchBadgeHtml = `<span class="cstat-match-badge match-pending">—</span>`;
             if (param.isQualitative) {
               matchBadgeHtml = `<span class="cstat-match-badge match-high" style="background: rgba(168,85,247,0.2); color: #c084fc; border: 1px solid rgba(168,85,247,0.4);">Analog</span>`;
+            } else if (param.ignoreInScore) {
+              matchBadgeHtml = `<span class="cstat-match-badge match-pending" title="Shown for physical context; excluded from comparison score">Excluded</span>`;
             } else if (!isMars && metrics[param.key] !== null && metrics[param.key] !== undefined && marsMetrics[param.key] !== null && marsMetrics[param.key] !== undefined) {
               const earthVal = metrics[param.key];
               const marsRef = marsMetrics[param.key];

@@ -93,13 +93,13 @@ window.TEAM_DATA = {
 
       // 4) Atmospheric Moisture
       avg_relative_humidity_pct: 7.44,
-      specific_humidity_g_kg: 0.694,
+      specific_humidity_g_kg: 0.04,
       avg_precipitation_mm_day: 0.00,
 
       // 5) Radiation
       solar_radiation_mj_m2_day: 14.76,
-      uva_irradiance_w_m2: 0.619,
-      uvb_irradiance_w_m2: 0.200
+      uva_irradiance_w_m2: 27.55,
+      uvb_irradiance_w_m2: 5.33
     },
     category_scores: {
       thermal: 100.0,
@@ -186,11 +186,11 @@ window.TEAM_DATA = {
 
       // 3) Atmospheric Dynamics (NASA POWER 10-Year Mean)
       avg_wind_speed_ms: 4.0933,
-      surface_pressure_kpa: 85.026,
+      surface_pressure_kpa: 91.474,
 
       // 4) Atmospheric Moisture (NASA POWER 10-Year Mean)
       avg_relative_humidity_pct: 21.9750,
-      specific_humidity_g_kg: 0.398,
+      specific_humidity_g_kg: 3.975,
       avg_precipitation_mm_day: 0.2409,
 
       // 5) Radiation (NASA POWER / CERES 10-Year Mean)
@@ -200,12 +200,12 @@ window.TEAM_DATA = {
     },
     // Exact mathematical formula similarity scores
     category_scores: {
-      thermal: 18.7,
-      astrobiology: 77.6,
-      atmospheric_dynamics: 61.8,
-      atmospheric_moisture: 80.8,
-      radiation: 54.9,
-      overall: 58.8
+      thermal: 1.5,
+      astrobiology: 74.8,
+      atmospheric_dynamics: 88.8,
+      atmospheric_moisture: 45.5,
+      radiation: 0.2,
+      overall: 42.2
     }
   },
 
@@ -284,11 +284,11 @@ window.TEAM_DATA = {
 
       // 3) Atmospheric Dynamics (NASA POWER 10-Year Mean)
       avg_wind_speed_ms: 6.8127,
-      surface_pressure_kpa: 91.474,
+      surface_pressure_kpa: 85.026,
 
       // 4) Atmospheric Moisture (NASA POWER 10-Year Mean)
       avg_relative_humidity_pct: 77.1300,
-      specific_humidity_g_kg: 3.975,
+      specific_humidity_g_kg: 0.398,
       avg_precipitation_mm_day: 0.2368,
 
       // 5) Radiation (NASA POWER / CERES 10-Year Mean)
@@ -298,12 +298,12 @@ window.TEAM_DATA = {
     },
     // Exact mathematical formula similarity scores
     category_scores: {
-      thermal: 62.4,
-      astrobiology: 94.4,
-      atmospheric_dynamics: 41.9,
-      atmospheric_moisture: 49.4,
-      radiation: 67.9,
-      overall: 63.2
+      thermal: 33.6,
+      astrobiology: 91.5,
+      atmospheric_dynamics: 51.6,
+      atmospheric_moisture: 93.1,
+      radiation: 0.2,
+      overall: 54.0
     }
   },
 
@@ -396,12 +396,12 @@ window.TEAM_DATA = {
     },
     // Exact mathematical formula similarity scores
     category_scores: {
-      thermal: 26.5,
-      astrobiology: 52.1,
-      atmospheric_dynamics: 46.2,
-      atmospheric_moisture: 44.9,
-      radiation: 75.8,
-      overall: 49.1
+      thermal: 4.4,
+      astrobiology: 0.2,
+      atmospheric_dynamics: 63.9,
+      atmospheric_moisture: 39.4,
+      radiation: 0.2,
+      overall: 21.6
     }
   },
 
@@ -494,12 +494,12 @@ window.TEAM_DATA = {
     },
     // Exact mathematical formula similarity scores
     category_scores: {
-      thermal: 28.7,
-      astrobiology: 45.5,
-      atmospheric_dynamics: 66.6,
-      atmospheric_moisture: 45.4,
-      radiation: 46.6,
-      overall: 46.6
+      thermal: 5.6,
+      astrobiology: 6.6,
+      atmospheric_dynamics: 88.8,
+      atmospheric_moisture: 43.7,
+      radiation: 0.3,
+      overall: 29.0
     }
   }
 };
@@ -703,12 +703,12 @@ window.PARAMETER_DEFINITIONS = [
   },
   {
     key: "specific_humidity_g_kg",
-    label: "Specific Humidity",
+    label: "Absolute / Specific Humidity",
     code: "QV2M",
     category: "atmospheric_moisture",
     categoryLabel: "Atmospheric Moisture",
     unit: "g/kg",
-    marsBaseline: 0.694,
+    marsBaseline: 0.04,
     scale: 5.0,
     desc: "Absolute water vapor mixing ratio in the lower atmosphere.",
     source: "NASA POWER MERRA-2 (QV2M)"
@@ -746,7 +746,7 @@ window.PARAMETER_DEFINITIONS = [
     category: "radiation",
     categoryLabel: "Radiation",
     unit: "W/m²",
-    marsBaseline: 0.619,
+    marsBaseline: 27.55,
     scale: 10.0,
     desc: "Long-wave ultraviolet surface flux (315-400 nm).",
     source: "NASA POWER Surface UV & REMS UV Sensor"
@@ -758,7 +758,7 @@ window.PARAMETER_DEFINITIONS = [
     category: "radiation",
     categoryLabel: "Radiation",
     unit: "W/m²",
-    marsBaseline: 0.200,
+    marsBaseline: 5.33,
     scale: 0.35,
     desc: "Short-wave ultraviolet radiation (280-315 nm) driving photolysis and cellular stress.",
     source: "NASA POWER Surface UV & REMS UV Sensor"
