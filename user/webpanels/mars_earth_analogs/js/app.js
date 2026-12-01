@@ -3818,6 +3818,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const speedMps = cfg.speedMps || 900.0;
     const turnAmpDeg = cfg.turnAmpDeg || 0.0;
     const turnPeriodSec = cfg.turnPeriodSec || 18.0;
+    const turnSweepDeg = cfg.turnSweepDeg || 0.0;
     const label = cfg.label || "Surface Walk";
     const galleryItems = (cfg.gallerySiteKey && SITE_GALLERY_SEQUENCE[cfg.gallerySiteKey])
       ? SITE_GALLERY_SEQUENCE[cfg.gallerySiteKey].map((item, idx) => ({ ...item, siteKey: cfg.gallerySiteKey, siteIdx: idx, started: false, retracted: false }))
@@ -3868,9 +3869,12 @@ document.addEventListener("DOMContentLoaded", () => {
         const dt = Math.min(1.5, Math.max(0.0, (now - prevTime) / 1000.0));
         prevTime = now;
 
-        const headingDeg = turnAmpDeg > 0
-          ? (baseHeading + turnAmpDeg * Math.sin((2.0 * Math.PI * (elapsedMs / 1000.0)) / turnPeriodSec)) % 360.0
-          : baseHeading;
+        const walkFrac = Math.min(1.0, Math.max(0.0, elapsedMs / Math.max(1.0, durationMs)));
+        const smoothFrac = walkFrac * walkFrac * (3.0 - 2.0 * walkFrac);
+        const turnOffset = (turnAmpDeg > 0
+          ? turnAmpDeg * Math.sin((2.0 * Math.PI * (elapsedMs / 1000.0)) / turnPeriodSec)
+          : 0.0) + turnSweepDeg * smoothFrac;
+        const headingDeg = (baseHeading + turnOffset + 360.0) % 360.0;
         const radH = headingDeg * Math.PI / 180.0;
         const stepMeters = speedMps * dt;
         const cosLat = Math.max(0.01, Math.abs(Math.cos(curLat * Math.PI / 180.0)));
@@ -4144,9 +4148,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (!(await walkInSideView("Mars", 30000, myToken, {
         ...altGaleCfg,
-        speedMps: 1200.0 * preset.walkSpeedFactor,
-        turnAmpDeg: 22.0,
-        turnPeriodSec: 18.0,
+        speedMps: 1000.0 * preset.walkSpeedFactor,
+        turnSweepDeg: -12.0,
         label: "South Gale Walkabout"
       }))) return;
 
