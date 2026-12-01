@@ -40,12 +40,28 @@ local OverlayLegendHUD = {
 
 -- Planetarium-optimized Site Gallery Image HUD slots (fade in/out out of the planet during Side View walk)
 local defaultGalleryTexture = asset.resource("./textures/sites/aralkum_1_aerial.png")
+local defaultCalloutDotTexture = asset.resource("./textures/sites/site_callout_dot.png")
+
+local SiteCalloutDot = {
+  Type = "ScreenSpaceImageLocal",
+  Identifier = "SiteCalloutDot",
+  Name = "Site Callout Dot",
+  TexturePath = defaultCalloutDotTexture,
+  Enabled = false,
+  RenderDuringBlackout = false,
+  Opacity = 0.0,
+  UseRadiusAzimuthElevation = true,
+  RadiusAzimuthElevation = { 2.35, 0.0, -0.20 },
+  UsePerspectiveProjection = true,
+  FaceCamera = true,
+  Scale = 0.10
+}
 
 local SiteGallerySlots = {
-  { id = "SiteGalleryHUD1", name = "Site Gallery HUD 1", rae = { 1.85,  0.62,  0.34 } },
-  { id = "SiteGalleryHUD2", name = "Site Gallery HUD 2", rae = { 1.85, -0.62,  0.34 } },
-  { id = "SiteGalleryHUD3", name = "Site Gallery HUD 3", rae = { 1.85,  0.85,  0.16 } },
-  { id = "SiteGalleryHUD4", name = "Site Gallery HUD 4", rae = { 1.85, -0.85,  0.16 } }
+  { id = "SiteGalleryHUD1", name = "Site Gallery HUD 1", rae = { 2.0,  0.35,  0.15 } },
+  { id = "SiteGalleryHUD2", name = "Site Gallery HUD 2", rae = { 2.0, -0.35,  0.15 } },
+  { id = "SiteGalleryHUD3", name = "Site Gallery HUD 3", rae = { 2.0,  0.37, -0.02 } },
+  { id = "SiteGalleryHUD4", name = "Site Gallery HUD 4", rae = { 2.0, -0.37, -0.02 } }
 }
 
 local SiteGalleryHUDs = {}
@@ -62,7 +78,7 @@ for _, slot in ipairs(SiteGallerySlots) do
     RadiusAzimuthElevation = slot.rae,
     UsePerspectiveProjection = true,
     FaceCamera = true,
-    Scale = 0.60
+    Scale = 0.46
   })
 end
 
@@ -76,6 +92,11 @@ asset.onInitialize(function()
     openspace.removeScreenSpaceRenderable("OverlayLegendHUD")
   end
   openspace.addScreenSpaceRenderable(OverlayLegendHUD)
+
+  if openspace.hasProperty("ScreenSpace.SiteCalloutDot.Enabled") then
+    openspace.removeScreenSpaceRenderable("SiteCalloutDot")
+  end
+  openspace.addScreenSpaceRenderable(SiteCalloutDot)
 
   for _, hud in ipairs(SiteGalleryHUDs) do
     if openspace.hasProperty("ScreenSpace." .. hud.Identifier .. ".Enabled") then
@@ -91,10 +112,14 @@ asset.onDeinitialize(function()
       openspace.removeScreenSpaceRenderable(hud.Identifier)
     end
   end
+  if openspace.hasProperty("ScreenSpace.SiteCalloutDot.Enabled") then
+    openspace.removeScreenSpaceRenderable("SiteCalloutDot")
+  end
   openspace.removeScreenSpaceRenderable("OverlayLegendHUD")
   openspace.removeScreenSpaceRenderable("OverviewHUD")
 end)
 
 asset.export("OverviewHUD", OverviewHUD)
 asset.export("OverlayLegendHUD", OverlayLegendHUD)
+asset.export("SiteCalloutDot", SiteCalloutDot)
 asset.export("SiteGalleryHUDs", SiteGalleryHUDs)
