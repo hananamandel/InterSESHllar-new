@@ -123,7 +123,7 @@ A user has submitted this planetary exploration objective:
 
 You must evaluate this mission objective and assign percentage weights across exactly five scientific criteria for evaluating Earth planetary analogs against Mars (Curiosity REMS baseline in Gale Crater):
 1. "thermal" (Thermal Conditions: mean temperature, diurnal swing, skin temperature extremes)
-2. "astrobiology" (Astrobiology & Mineralogy: regolith pH, organic carbon [SOC], bulk density, smectite clays, sulfates)
+2. "astrobiology" (Chemical/Mineral Makeup: regolith pH, organic carbon [SOC], bulk density, smectite clays, sulfates)
 3. "dynamics" (Atmospheric Dynamics: wind speeds, surface pressure, dust saltation, aerodynamic drag)
 4. "moisture" (Atmospheric Moisture: relative humidity, atmospheric vapor, precipitation deficit, deliquescence)
 5. "radiation" (Solar & UV Radiation: all-sky insolation, UVA/UVB irradiance, optical depth, solar power yield)
@@ -235,7 +235,7 @@ Respond ONLY with valid JSON in this exact structure, with no markdown code bloc
       weights = { thermal: 10, astrobiology: 30, dynamics: 5, moisture: 40, radiation: 15 };
       matchedPreset = "isru";
       source = "NASA Human Exploration and Operations (HEOMD) In-Situ Resource Utilization (ISRU) Technical Capability Roadmap (Sanders et al., AIAA)";
-      reasoning = "Extracting usable consumables on Mars requires prioritizing Atmospheric Moisture (40%) and hydrated mineralogy (Astrobiology 30%) to maximize water yield per kilogram of mined evaporite/sulfate regolith. Solar Radiation (15%) determines the available thermodynamic energy for thermal distillation reactors, while ambient thermal swings (10%) govern the energy budget required to prevent freezing during storage.";
+      reasoning = "Extracting usable consumables on Mars requires prioritizing Atmospheric Moisture (40%) and Chemical/Mineral hydrated mineralogy (30%) to maximize water yield per kilogram of mined evaporite/sulfate regolith. Solar Radiation (15%) determines the available thermodynamic energy for thermal distillation reactors, while ambient thermal swings (10%) govern the energy budget required to prevent freezing during storage.";
     } else if (/\b(rovers?|travers\w*|wheels?|dunes?|yardangs?|corrasion|sand\w*|treads?|mobility|saltation|drive|driving)\b/i.test(query)) {
       weights = { thermal: 20, astrobiology: 15, dynamics: 45, moisture: 10, radiation: 10 };
       matchedPreset = "traverse";
@@ -250,7 +250,7 @@ Respond ONLY with valid JSON in this exact structure, with no markdown code bloc
       weights = { thermal: 40, astrobiology: 15, dynamics: 5, moisture: 35, radiation: 5 };
       matchedPreset = "cryo";
       source = "NASA Artemis Science Plan / MEPAG Ice and Climate Evolution Science Analysis Group (ICE-SAG) Report & EPICA/McMurdo Subsurface Cryosphere Protocol";
-      reasoning = "Cryogenic ice coring and subsurface volatile extraction demand primary focus on Thermal Conditions (40%) to ensure drilling mechanics, drill-bit thermal dissipation, and borehole wall stability function down to -50°C without inducing melting. Atmospheric Moisture (35%) models vapor pressure equilibrium, sublimation deficits, and transient brine migration, while Astrobiology (15%) establishes baseline biological contamination controls and endolithic preservation limits.";
+      reasoning = "Cryogenic ice coring and subsurface volatile extraction demand primary focus on Thermal Conditions (40%) to ensure drilling mechanics, drill-bit thermal dissipation, and borehole wall stability function down to -50°C without inducing melting. Atmospheric Moisture (35%) models vapor pressure equilibrium, sublimation deficits, and transient brine migration, while Chemical/Mineral Makeup (15%) establishes baseline biological contamination controls and endolithic preservation limits.";
     } else if (/\b(rad|radiations?|cosmic|uv|uva|uvb|gcr|spe|shields?|shielding|dosimetr\w*|hazards?|insolation)\b/i.test(query)) {
       weights = { thermal: 25, astrobiology: 5, dynamics: 15, moisture: 10, radiation: 45 };
       matchedPreset = "radiation";

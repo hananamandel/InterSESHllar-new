@@ -19,9 +19,8 @@ WIDTH = 1600
 HEIGHT = 1020
 
 OUTPUT_DIRS = [
-    r"C:\Users\emily\.gemini\antigravity\scratch\openspace_mars_earth\data\assets\mars_earth_analogs\textures",
-    r"C:\OpenSpace\OpenSpace-0.22.1\data\assets\mars_earth_analogs\textures",
-    r"C:\Users\emily\.gemini\antigravity\brain\490b6649-6a96-4ef9-90e8-83eb6af48acc"
+    os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "assets", "mars_earth_analogs", "textures"),
+    r"C:\OpenSpace\OpenSpace-0.22.1\data\assets\mars_earth_analogs\textures"
 ]
 
 def get_font(size, bold=False):
@@ -128,8 +127,8 @@ def build_rows_data(weights=None):
         },
         {
             'cat_key': 'astrobiology',
-            'title': f"2. Astrobiology / Makeup (w:{norm_w['astrobiology']*100:.0f}%)",
-            'icon': "🧬",
+            'title': f"2. Chemical/Mineral (w:{norm_w['astrobiology']*100:.0f}%)",
+            'icon': "🧪",
             'color': (168, 85, 247),
             'mars_baseline': "Gale: pH 7.80 | SOC 0.10 g/kg | BD 1.58 kg/dm³",
             'values': {
@@ -364,8 +363,8 @@ PRESETS_CONFIG = {
     },
     'biosignature': {
         'weights': {'thermal': 15.0, 'astrobiology': 50.0, 'dynamics': 5.0, 'moisture': 20.0, 'radiation': 10.0},
-        'title': "Mission Profile: Biosignature Search",
-        'badge': "FOCUS: ASTROBIOLOGY & MUDSTONES",
+        'title': "Mission Profile: Chemical/Mineral & Biosignatures",
+        'badge': "FOCUS: CHEMICAL/MINERAL & MUDSTONES",
         'filename': "hud_comparison_matrix_biosignature.png"
     },
     'traverse': {
@@ -400,8 +399,8 @@ PRESETS_CONFIG = {
     },
     'astrobiology': {
         'weights': {'thermal': 12.0, 'astrobiology': 50.0, 'dynamics': 13.0, 'moisture': 12.0, 'radiation': 13.0},
-        'title': "Decision Matrix: Astrobiology Focus",
-        'badge': "DOMINANT: REGOLITH & ORGANICS",
+        'title': "Decision Matrix: Chemical/Mineral Focus",
+        'badge': "DOMINANT: REGOLITH pH & MINERALS",
         'filename': "hud_comparison_matrix_astrobiology.png"
     },
     'dynamics': {

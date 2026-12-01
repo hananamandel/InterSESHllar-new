@@ -89,8 +89,8 @@ asset.require("mars_earth_analogs/mars_earth_analogs")
    - Includes silent 10-second backend auto-balancing and an AI natural-language Mission Objective Optimizer.
    - Synchronizes with 11 custom 3D viewport HUD textures (`ScreenSpace.MatrixHUD`).
 
-3. **Global SoilGrids Astrobiology REST API**:
-   - Click **`🧬 Find Astrobiology Data for Any Earth Location`** to query live 250m-resolution regolith data anywhere on Earth (pH, organic carbon, bulk density, CEC).
+3. **Global SoilGrids Chemical/Mineral REST API**:
+   - Click **`🧪 Find Chemical/Mineral Data for Any Earth Location`** to query live 250m-resolution regolith data anywhere on Earth (pH, organic carbon, bulk density, CEC).
    - Works immediately out-of-the-box without requiring an API key.
 
 4. **Gemini API Key (Optional)**:

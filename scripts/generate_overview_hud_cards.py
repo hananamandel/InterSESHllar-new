@@ -12,9 +12,8 @@ import os
 from PIL import Image, ImageDraw, ImageFont
 
 OUTPUT_DIRS = [
-    r"C:\Users\emily\.gemini\antigravity\scratch\openspace_mars_earth\data\assets\mars_earth_analogs\textures",
-    r"C:\OpenSpace\OpenSpace-0.22.1\data\assets\mars_earth_analogs\textures",
-    r"C:\Users\emily\.gemini\antigravity\brain\490b6649-6a96-4ef9-90e8-83eb6af48acc"
+    os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "assets", "mars_earth_analogs", "textures"),
+    r"C:\OpenSpace\OpenSpace-0.22.1\data\assets\mars_earth_analogs\textures"
 ]
 for d in OUTPUT_DIRS:
     os.makedirs(d, exist_ok=True)
@@ -318,7 +317,7 @@ SITES = {
 
 CATEGORIES_META = [
     ('thermal', "1) Thermal Conditions", "Avg 2m Air Temp (T2M)", (255, 120, 50)),
-    ('astrobiology', "2) Astrobiology / Makeup", "Soil & Mineralogy", (160, 80, 240)),
+    ('astrobiology', "2) Chemical/Mineral Makeup", "Soil pH, SOC & Mineralogy", (160, 80, 240)),
     ('dynamics', "3) Atmospheric Dynamics", "Avg 10m Wind (WS10M)", (50, 180, 255)),
     ('moisture', "4) Atmospheric Moisture", "Avg Relative Humidity", (0, 220, 150)),
     ('radiation', "5) Radiation", "Solar Insolation (ALLSKY)", (255, 200, 20))

@@ -106,7 +106,7 @@ TerraMatch: OpenSpace Mars-Earth Analogs Package
 - **Interactive Matrix Dropdown**:
   - Unified toggle button with a direction-flipping indicator (`Comparison Matrix ▾` / `Close Comparison Matrix ▴`).
 - **Manual Weight Sliders & Numeric Inputs**:
-  - Real-time controls for all 5 planetary domains: Thermal Conditions, Astrobiology & Mineralogy, Atmospheric Dynamics, Atmospheric Moisture, and Solar & UV Radiation.
+  - Real-time controls for all 5 planetary domains: Thermal Conditions, Chemical/Mineral Makeup, Atmospheric Dynamics, Atmospheric Moisture, and Solar & UV Radiation.
 - **Silent 10-Second Auto-Balancing**:
   - If total weight deviates from 100%, the backend waits 10 seconds after the last interaction and silently redistributes excess/deficit proportionally across the remaining categories while preserving the user's most recent stationary input.
 - **Real-Time MCDM Scoring**:
@@ -116,13 +116,15 @@ TerraMatch: OpenSpace Mars-Earth Analogs Package
   - Natural-language input field where researchers and students can state mission goals (e.g., *"sample return astrobiology"*, *"rover wheel mobility and wind scouring"*, *"extreme cold cryogenic testing"*, *"solar array energy yield"*).
   - Automatically calculates optimal domain weights and applies them across the entire dashboard and 3D viewport.
 - **Synchronized 3D Viewport HUD**:
-  - Dynamically updates the OpenSpace viewport HUD with 11 custom-rendered mission profile cards (Balanced, Astrobiology, Thermal, Dynamics, Moisture, Radiation, ISRU, Cryo, Drone, Traverse, Biosignature).
+  - Dynamically updates the OpenSpace viewport HUD with 11 custom-rendered mission profile cards (Balanced, Chemical/Mineral, Thermal, Dynamics, Moisture, Radiation, ISRU, Cryo, Drone, Traverse, Biosignature).
 
-### 3. Global SoilGrids Astrobiology & Soil Telemetry Pipeline
+### 3. Global SoilGrids Chemical/Mineral & Soil Telemetry Pipeline
 - **Jupyter Notebook (`soilgrids_maps.ipynb`) & REST Integration**:
   - Extracts global 250m-resolution regolith and soil telemetry from the ISRIC SoilGrids REST API.
   - Telemetry parameters: Soil/Regolith pH (`SOIL_PH`), Soil Organic Carbon (`SOC`), Bulk Density (`BDOD`), Cation Exchange Capacity (`CEC`), Clay/Sand/Silt fractions, and Nitrogen.
-- **Find Astrobiology Data for Any Earth Location**:
+- **Global Earth & Mars pH Map Overlays**:
+  - Renders global 2048×1024 pH distribution overlays across Earth and Mars (`earth_overlay_biology.png` / `mars_overlay_biology.png`) with synchronized colorbar key badges under **2) Chemical/Mineral Makeup**.
+- **Find Chemical/Mineral Data for Any Earth Location**:
   - Dedicated modal tool in the web panel supporting arbitrary latitude/longitude coordinates anywhere on Earth.
   - **Preset Coordinates**: Pre-loaded coordinate chips for premier planetary analogs and terrestrial extremes:
     * 🏜️ **Atacama Desert** (-24.50°, -69.25°) — Hyper-arid Mars soil analog
@@ -158,7 +160,7 @@ TerraMatch: OpenSpace Mars-Earth Analogs Package
   * `Ctrl+Alt+4`: Earth Salar de Uyuni
   * `Ctrl+Alt+0`: Restore Orbital Overview
 
-### 6. Global Earth Astrobiology Query & Live Camera Sync
+### 6. Global Earth Chemical/Mineral Query & Live Camera Sync
 - Query 0–5 cm subaerial fine earth regolith telemetry (pH, SOC, bulk density) anywhere on Earth at 250m resolution via ISRIC SoilGrids v2.0 REST/WCS.
 - **Live Camera Position Sync (`📍 Active Site`)**: Clicking Active Site reads the exact camera geographic coordinates displayed in OpenSpace (`Position: <lat>, <lon>`), populating latitude and longitude inputs.
 - **Integrated Query & Flight**: Clicking `🔬 Query SoilGrids Telemetry` automatically flies OpenSpace to the target Earth coordinates while asynchronously fetching regolith metrics and habitability similarity to Gale Crater.
@@ -278,9 +280,9 @@ For each variable \(j\), the absolute difference between the Earth in-situ measu
 | **Thermal** | `T2M_MAX` | Mean Daily Maximum Temperature | -19.08 | 20.0 | °C |
 | **Thermal** | `DELTA_T` | Diurnal Thermal Range | 58.68 | 20.0 | °C |
 | **Thermal** | `TS` | Ground Surface Temperature | -42.85 | 20.0 | °C |
-| **Astrobiology** | `SOIL_PH` | Regolith / Soil pH | 7.80 | 1.5 | pH |
-| **Astrobiology** | `SOC` | Soil Organic Carbon | 0.10 | 5.0 | g/kg |
-| **Astrobiology** | `BDOD` | Regolith Bulk Density | 1.58 | 0.40 | kg/dm³ |
+| **Chemical/Mineral** | `SOIL_PH` | Regolith / Soil pH | 7.80 | 1.5 | pH |
+| **Chemical/Mineral** | `SOC` | Soil Organic Carbon | 0.10 | 5.0 | g/kg |
+| **Chemical/Mineral** | `BDOD` | Regolith Bulk Density | 1.58 | 0.40 | kg/dm³ |
 | **Dynamics** | `WS10M` | Mean Surface Wind Speed | 3.50 | 5.0 | m/s |
 | **Moisture** | `RH2M` | Relative Humidity | 7.44 | 20.0 | % |
 | **Moisture** | `QV2M` | Specific Humidity | 0.694 | 5.0 | g/kg |
@@ -307,7 +309,7 @@ The overall mission suitability score across all 5 domains is computed as the no
 \[\text{Overall Score} = \frac{\sum_{c=1}^{5} w_c \cdot S_c}{\sum_{c=1}^{5} w_c}\]
 Where \(w_c \ge 0\) are the domain weights (defaulting to equal 20% each, or dynamically tuned via user sliders / AI Mission Optimizer).
 
-### Astrobiology Regolith Score (SoilGrids Global Live Query)
+### Chemical/Mineral Regolith Score (SoilGrids Global Live Query)
 For arbitrary Earth coordinates queried via the ISRIC SoilGrids REST API:
 \[d_{\text{ph}} = \frac{|\text{pH} - 7.80|}{1.5}, \quad d_{\text{soc}} = \frac{|\text{SOC} - 0.10|}{5.0}, \quad d_{\text{bdod}} = \frac{|\text{BDOD} - 1.58|}{0.40}\]
 \[D_{\text{astro}} = \sqrt{\frac{1}{3} (d_{\text{ph}}^2 + d_{\text{soc}}^2 + d_{\text{bdod}}^2)}, \quad S_{\text{astro}} = 100 \cdot e^{-D_{\text{astro}}}\]

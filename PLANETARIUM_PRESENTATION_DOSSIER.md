@@ -33,7 +33,7 @@ All parameters below are derived strictly from the 10-year in-situ daily archive
 | **Soil Organic Carbon (`SOC`)** | g/kg | **0.10** (50–200 ppm) | 2.06 | **0.45** | 45.20 (Paleosea) | 14.20 |
 | **Bulk Density (`BDOD`)** | kg/dm³ | **1.58** | 1.50 | 1.55 | 1.42 | 1.25 |
 | **Thermal Conditions Match ($S_1$)** | % | **100% (Control)** | **1.5%** | **33.6%** | **4.4%** | **5.6%** |
-| **Astrobiology Match ($S_2$)** | % | **100% (Control)** | **74.8%** | **91.5%** | **0.2%** | **6.6%** |
+| **Chemical/Mineral Match ($S_2$)** | % | **100% (Control)** | **74.8%** | **91.5%** | **0.2%** | **6.6%** |
 | **Atmospheric Dynamics Match ($S_3$)** | % | **100% (Control)** | **23.5%** | **21.4%** | **21.6%** | **25.4%** |
 | **Atmospheric Moisture Match ($S_4$)** | % | **100% (Control)** | **64.2%** | **12.9%** | **15.1%** | **30.8%** |
 | **Radiation Match ($S_5$)** | % | **100% (Control)** | **22.2%** | **43.8%** | **32.8%** | **18.4%** |
@@ -136,8 +136,8 @@ Designed for a live presenter operating OpenSpace in front of dome patrons or re
 2. **Presenter Script**:
    > *"Atop the Bolivian Altiplano at 3,656 meters elevation, Salar de Uyuni provides Earth's thinnest atmospheric pressure column and highest solar UV radiation flux. Looking across the endless white salt plain toward Volcán Tunupa with a level horizon, autonomous navigation systems are tested without landmarks, preparing humanity for the blinding glare of the Moon and Mars."*
 
-### Act VI: Global Astrobiology Query (Audience Participation & Camera Sync)
-1. **Interaction**: Click **`🌱 Find Astrobiology Data for Any Earth Location`**.
+### Act VI: Global Chemical/Mineral Query (Audience Participation & Camera Sync)
+1. **Interaction**: Click **`🧪 Find Chemical/Mineral Data for Any Earth Location`**.
 2. **Interaction**: Click **`📍 Active Site`** to read the exact geographic coordinates where the camera is positioned in OpenSpace (`Position: <lat>, <lon>`), or select a preset chip like **`🏜️ Atacama`** or **`🌋 Rio Tinto`**.
 3. **Interaction**: Click **`🔬 Query SoilGrids Telemetry`**. The camera automatically flies to the queried Earth coordinates while fetching live 250m-resolution regolith telemetry.
 4. **Presenter Script**:
@@ -174,7 +174,7 @@ The **InterSESHllar** system acknowledges the integration of **Synthetic Intelli
 
 1. **Descriptive UI Text Attribution**:
    - **Analog Climatology Blurbs** (`#drawer-about`): `NASA POWER (2015–2025) & MSL Curiosity in-situ records; synthesis: Gemini API.`
-   - **Astrobiology & Habitability Synthesis** (`#astro-query-results`): `NASA POWER (2015–2025) & MSL Curiosity in-situ records; synthesis: Gemini API.`
+   - **Chemical/Mineral & Regolith Assessment** (`#astro-query-results`): `NASA POWER (2015–2025) & MSL Curiosity in-situ records; synthesis: Gemini API.`
    - **Decision Matrix Mission Optimizer** (`#optimizer-rationale-box`): `Synthesis; Exploration Archetype: Gemini API`
    - **Methodology & Team Credits**: Credits the 5-step distance-based similarity framework (RMS category distances & exponential similarity kernel).
 

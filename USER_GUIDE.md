@@ -36,7 +36,7 @@ Launch OpenSpace whenever you are ready:
 
 ## 🏔️ 3. Viewport Controls: "Focus on surface" & "Side view"
 
-Inside each of the 5 planetary comparison categories (Thermal, Astrobiology, Dynamics, Moisture, Solar), an interactive action strip provides dedicated viewport tools:
+Inside each of the 5 planetary comparison categories (Thermal, Chemical/Mineral, Dynamics, Moisture, Solar), an interactive action strip provides dedicated viewport tools:
 
 ```
 ┌─────────────────────────┬─────────────────────────┐
@@ -102,7 +102,7 @@ Click the **`Comparison Matrix ▾`** button in the sidebar to open the customiz
 ├────────────────────────────────────────────────────────┤
 │  ⚙️ MANUAL WEIGHTS                       Total: 100%   │
 │  1) Thermal Conditions        [━━━━━●━━━━━]  [ 20 ] %  │
-│  2) Astrobiology & Mineralogy [━━━━━●━━━━━]  [ 20 ] %  │
+│  2) Chemical/Mineral Makeup   [━━━━━●━━━━━]  [ 20 ] %  │
 │  3) Atmospheric Dynamics      [━━━━━●━━━━━]  [ 20 ] %  │
 │  4) Atmospheric Moisture      [━━━━━●━━━━━]  [ 20 ] %  │
 │  5) Solar & UV Radiation      [━━━━━●━━━━━]  [ 20 ] %  │
@@ -116,7 +116,7 @@ Click the **`Comparison Matrix ▾`** button in the sidebar to open the customiz
 ### A. Manual Weight Sliders & Numeric Inputs
 - Drag any slider or type directly into the percentage input boxes to change the relative importance of each domain:
   * **Thermal Conditions**: Mean temperature, diurnal swing, skin temperature extremes.
-  * **Astrobiology & Mineralogy**: Regolith pH, organic carbon (SOC), bulk density, clay/sulfate evaporites.
+  * **Chemical/Mineral Makeup**: Regolith pH, organic carbon (SOC), bulk density, clay/sulfate evaporites.
   * **Atmospheric Dynamics**: Wind speeds, peak gusts, aerodynamic pressure column.
   * **Atmospheric Moisture**: Relative humidity, vapor mixing ratio, precipitation deficit.
   * **Solar & UV Radiation**: Downward shortwave flux, UVA/UVB irradiance, optical depth.
@@ -131,10 +131,10 @@ Click the **`Comparison Matrix ▾`** button in the sidebar to open the customiz
 ### C. AI Mission Objective Optimizer ("What would you like to optimize your data for?")
 - Enter your mission profile in plain English into the prompt box (or click one of the quick preset chips):
   * *"rover wheel mobility and wind corrasion"* → Prioritizes Dynamics (45%) and Thermal (20%).
-  * *"biosignature search in ancient mudstones and organic carbon"* → Prioritizes Astrobiology (45%) and Moisture (20%).
+  * *"biosignature search in ancient mudstones and organic carbon"* → Prioritizes Chemical/Mineral (45%) and Moisture (20%).
   * *"solar powered atmospheric drone scouting"* → Prioritizes Solar/UV (35%) and Dynamics (40%).
   * *"cryogenic life support and ice harvesting"* → Prioritizes Thermal (40%) and Moisture (35%).
-  * *"in-situ resource utilization (ISRU) materials"* → Prioritizes Moisture (40%) and Astrobiology (30%).
+  * *"in-situ resource utilization (ISRU) materials"* → Prioritizes Moisture (40%) and Chemical/Mineral (30%).
 - Clicking **⚡ Optimize** connects directly to the **Google Gemini API** (`gemini-2.5-flash`), which performs an in-depth planetary mission architecture analysis:
   * **Normalized Weights**: Calculates exact integer weights across all 5 criteria summing to 100%.
   * **🔬 Scientific Reasoning**: Generates multi-sentence causal reasoning explaining *why* each weight was selected based on environmental drivers, physical mechanics, and planetary taphonomy (not just listing percentages).
@@ -147,21 +147,21 @@ Click the **`Comparison Matrix ▾`** button in the sidebar to open the customiz
 
 ---
 
-## 🧬 5. Find Astrobiology Data for Any Earth Location (SoilGrids)
+## 🧪 5. Find Chemical/Mineral Data for Any Earth Location (SoilGrids)
 
-Click the **`🧬 Find Astrobiology Data for Any Earth Location`** button located at the bottom-right of the dashboard:
+Click the **`🧪 Find Chemical/Mineral Data for Any Earth Location`** button located at the bottom-right of the dashboard:
 
 ```
 ┌────────────────────────────────────────────────────────┐
-│  🧬 Global Astrobiology & Soil Regolith Telemetry      │
-│     ISRIC SoilGrids 250m REST API & Habitability Query │
+│  🧪 Global Chemical/Mineral & Soil Regolith Telemetry  │
+│     ISRIC SoilGrids 250m REST API & Regolith Query     │
 │                                                        │
 │  Preset Coordinates:                                   │
 │  [🏜️ Atacama] [🔥 Death Valley] [☀️ Sahara] [🐪 Outback]│
 │  [🌋 Lut]     [🧂 Uyuni]        [📍 Active Site]       │
 │                                                        │
 │  Latitude: [-24.5000]   Longitude: [-69.2500]          │
-│  [ 🔍 Query Astrobiology Data ]                        │
+│  [ 🔬 Query SoilGrids Telemetry ]                      │
 └────────────────────────────────────────────────────────┘
 ```
 
@@ -246,7 +246,7 @@ All similarity scores in TerraMatch are governed by the rigorous **Distance-Base
 | **Organic Carbon (SOC)** | 0.10 g/kg | 45.2 g/kg | 0.45 g/kg | 2.06 g/kg | 14.2 g/kg |
 | **Bulk Density (BDOD)** | 1.58 kg/dm³ | 1.42 kg/dm³ | 1.55 kg/dm³ | 1.50 kg/dm³ | 1.25 kg/dm³ |
 | **Thermal Conditions ($S_1$)** | **100% (Control)** | **4.4%** | **33.6%** | **1.5%** | **5.6%** |
-| **Astrobiology ($S_2$)** | **100% (Control)** | **0.2%** | **91.5%** | **74.8%** | **6.6%** |
+| **Chemical/Mineral ($S_2$)** | **100% (Control)** | **0.2%** | **91.5%** | **74.8%** | **6.6%** |
 | **Dynamics ($S_3$)** | **100% (Control)** | **21.6%** | **21.4%** | **23.5%** | **25.4%** |
 | **Moisture ($S_4$)** | **100% (Control)** | **15.1%** | **12.9%** | **64.2%** | **30.8%** |
 | **Radiation ($S_5$)** | **100% (Control)** | **32.8%** | **43.8%** | **22.2%** | **18.4%** |

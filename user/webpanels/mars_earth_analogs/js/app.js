@@ -448,7 +448,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // ----------------------------------------------------
   // 3. Category Definitions Strictly Matching Whiteboard Sequence
   //   1) Thermal Conditions (NASA POWER API)
-  //   2) Astrobiology / Surface Materials (NASA EMIT & MSL CheMin Mineralogy)
+  //   2) Chemical/Mineral Makeup (ISRIC SoilGrids pH, NASA EMIT & MSL CheMin Mineralogy)
   //   3) Atmospheric Dynamics (NASA POWER API)
   //   4) Atmospheric Moisture (NASA POWER API)
   //   5) Radiation (NASA POWER API / CERES SYN1deg)
@@ -530,17 +530,16 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     {
       key: "astrobiology",
-      title: "2) Astrobiology & Mineralogy",
-      subtitle: "NASA EMIT & MSL CheMin Surface Materials",
-      icon: "🧬",
+      title: "2) Chemical/Mineral Makeup",
+      subtitle: "ISRIC SoilGrids pH, NASA EMIT & MSL CheMin Materials",
+      icon: "🧪",
       cssClass: "cat-astrobiology",
       scoreKey: "astrobiology",
-      overlayLayerEarth: null,
-      overlayLayerMars: null,
+      overlayLayerEarth: "TeamData_Earth_Biology",
+      overlayLayerMars: "TeamData_Mars_Biology",
       hudTexture: "hud_overview_biology.png",
-      hasOverlay: false,
+      hasOverlay: true,
       isQualitativeCategory: false,
-      availabilityNote: "Empirical SoilGrids WCS & in-situ point station telemetry; vector overlays available for Climatology layers.",
       parameters: [
         {
           key: "soil_ph",
@@ -599,7 +598,7 @@ document.addEventListener("DOMContentLoaded", () => {
           code: "ORGANIC_FOCUS",
           unit: "Preservation",
           desc: "Target compounds, macromolecular organic carbon, and preservation mechanisms.",
-          source: "Mars: MSL SAM Pyrolysis Gas Chromatography | Earth Analogs: Astrobiology Extreme-Environment Surveys",
+          source: "Mars: MSL SAM Pyrolysis Gas Chromatography | Earth Analogs: Chemical/Mineral Extreme-Environment Surveys",
           scale: null,
           isQualitative: true,
           getVal: (m) => m.chemical_organic_focus || "Organic preservation target in sedimentary matrix",
@@ -1699,7 +1698,7 @@ document.addEventListener("DOMContentLoaded", () => {
       let deltaStr = "—";
       let matchBadge = `<span class="param-match-badge match-mid">Moderate</span>`;
 
-      if (def.category === "astrobiology") {
+      if (def.category === "astrobiology" && def.scale === null) {
         deltaStr = "Qualitative Analog";
         matchBadge = `<span class="param-match-badge match-high" style="background: rgba(168,85,247,0.25); color: #c084fc; border: 1px solid rgba(168,85,247,0.4);">Analog Site</span>`;
       } else if (earthVal !== null && marsVal !== null && !isNaN(earthVal) && !isNaN(marsVal)) {
@@ -2066,7 +2065,7 @@ document.addEventListener("DOMContentLoaded", () => {
     astroQueryResults.innerHTML = `
       <div class="astro-sim-card">
         <div class="astro-sim-info">
-          <span class="astro-sim-label">Astrobiology Match to Gale Crater</span>
+          <span class="astro-sim-label">Chemical/Mineral Match to Gale Crater</span>
           <span class="astro-sim-coords">${locationHeading}</span>
           <span style="font-size: 0.66rem; color: #34d399; font-weight: 700; margin-top: 2px;">★ ${matchTier}</span>
         </div>
@@ -2121,7 +2120,7 @@ document.addEventListener("DOMContentLoaded", () => {
       </div>
 
       <div class="astro-synthesis-box">
-        <strong style="color: #34d399;">🔬 Astrobiology & Habitability Assessment:</strong>
+        <strong style="color: #34d399;">🔬 Chemical/Mineral & Regolith Assessment:</strong>
         <p style="margin: 4px 0 0 0; color: #e2e8f0; line-height: 1.35;">
           ${phNote} ${socNote} ${bdodNote}
         </p>
@@ -2144,7 +2143,7 @@ document.addEventListener("DOMContentLoaded", () => {
         <span class="astro-prompt-badge">📍 Preset Location Preloaded</span>
         <span class="astro-prompt-title">${locationName}</span>
         <span class="astro-prompt-coords">${latStr}, ${lonStr}</span>
-        <p class="astro-prompt-hint">Coordinates staged. Click <strong>Query SoilGrids Telemetry</strong> to fetch live ISRIC 0–5cm regolith data and assess astrobiological habitability match.</p>
+        <p class="astro-prompt-hint">Coordinates staged. Click <strong>Query SoilGrids Telemetry</strong> to fetch live ISRIC 0–5cm regolith data and assess chemical/mineral match.</p>
       </div>
     `;
   }
@@ -2391,13 +2390,15 @@ document.addEventListener("DOMContentLoaded", () => {
   // Turns off overlay layers and screen-space key HUD without triggering surface zoom flight
   function clearTourOverlayQuietly() {
     openSpace.executeLuaScript(`
-      local earthOverlays = { "Earth_Thermal_Inertia", "Earth_Wind_Dynamics", "Earth_Soil_Moisture", "Earth_UV_Radiation" }
+      local earthOverlays = { "TeamData_Earth_Temperature", "TeamData_Earth_Wind", "TeamData_Earth_Moisture", "TeamData_Earth_Solar", "TeamData_Earth_Biology" }
       for _, name in ipairs(earthOverlays) do
         local p = "Scene.Earth.Renderable.Layers.ColorLayers." .. name .. ".Enabled"
         if openspace.hasProperty(p) then openspace.setPropertyValueSingle(p, false) end
       end
-      if openspace.hasProperty("Scene.Mars.Renderable.Layers.ColorLayers.Mars_Thermal_Inertia.Enabled") then
-        openspace.setPropertyValueSingle("Scene.Mars.Renderable.Layers.ColorLayers.Mars_Thermal_Inertia.Enabled", false)
+      local marsOverlays = { "TeamData_Mars_Temperature", "TeamData_Mars_Wind", "TeamData_Mars_Moisture", "TeamData_Mars_Solar", "TeamData_Mars_Biology" }
+      for _, name in ipairs(marsOverlays) do
+        local p = "Scene.Mars.Renderable.Layers.ColorLayers." .. name .. ".Enabled"
+        if openspace.hasProperty(p) then openspace.setPropertyValueSingle(p, false) end
       end
       if openspace.hasProperty("Scene.Mars.Renderable.Layers.ColorLayers.Mars_Texture.Enabled") then
         openspace.setPropertyValueSingle("Scene.Mars.Renderable.Layers.ColorLayers.Mars_Texture.Enabled", true)
@@ -2664,7 +2665,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
           const astrobioCat = SCIENCE_CATEGORIES.find((c) => c.key === "astrobiology");
           if (astrobioCat) {
-            updateTourStatus(`2/5 Earth: Lut Astrobiology Overview (${getScienceDisplaySec(4000)}s)`);
+            updateTourStatus(`2/5 Earth: Lut Chemical/Mineral Overview (${getScienceDisplaySec(4000)}s)`);
             state.openAccordionKey = "astrobiology";
             renderScienceAccordion();
             toggleCategoryHUD(astrobioCat);
@@ -2673,6 +2674,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
             dismissHUD();
             await tourDelay(300);
+            if (!state.tourActive || tourCancellation) break;
+
+            updateTourStatus(`2/5 Earth: Chemical/Mineral pH Overlay (${getScienceDisplaySec(6000)}s)`);
+            toggleCategoryOverlay(astrobioCat);
+            await tourDelay(6000, true);
+            if (!state.tourActive || tourCancellation) break;
+
+            clearTourOverlayQuietly();
+            await tourDelay(350);
+            if (!state.tourActive || tourCancellation) break;
           }
         }
 
@@ -3182,7 +3193,8 @@ document.addEventListener("DOMContentLoaded", () => {
               ${SCIENCE_CATEGORIES.map(cat => {
                 const w = newWeights[cat.key] || 0;
                 const isHigh = w >= 25;
-                return `<span class="opt-weight-pill${isHigh ? " highlight" : ""}">${cat.icon} ${cat.title.split(" ")[0]}: <strong>${w}%</strong></span>`;
+                const shortTitle = cat.title.replace(/^\d+\)\s*/, "");
+                return `<span class="opt-weight-pill${isHigh ? " highlight" : ""}">${cat.icon} ${shortTitle}: <strong>${w}%</strong></span>`;
               }).join("")}
             </div>
 

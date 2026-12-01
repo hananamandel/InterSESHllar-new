@@ -508,7 +508,7 @@ window.TEAM_DATA = {
  * Parameter Definitions & Formatting Guide
  * Strictly aligned with whiteboard categories & NASA POWER / EMIT-2 sources:
  *  1. thermal (Thermal Conditions)
- *  2. astrobiology (Astrobiology / Environmental Makeup)
+ *  2. astrobiology (Chemical/Mineral Makeup & Regolith)
  *  3. atmospheric_dynamics (Atmospheric Dynamics)
  *  4. atmospheric_moisture (Atmospheric Moisture)
  *  5. radiation (Radiation)
@@ -576,13 +576,13 @@ window.PARAMETER_DEFINITIONS = [
     source: "MERRA-2 Skin Temp & REMS Ground Temperature Sensor"
   },
 
-  // 2) Astrobiology / Surface Materials
+  // 2) Chemical/Mineral Makeup & Surface Materials
   {
     key: "soil_ph",
     label: "Soil / Regolith pH",
     code: "SOIL_PH",
     category: "astrobiology",
-    categoryLabel: "Astrobiology / Makeup",
+    categoryLabel: "Chemical/Mineral Makeup",
     unit: "pH",
     marsBaseline: 7.80,
     scale: 1.5,
@@ -594,7 +594,7 @@ window.PARAMETER_DEFINITIONS = [
     label: "Soil Organic Carbon (SOC)",
     code: "SOC",
     category: "astrobiology",
-    categoryLabel: "Astrobiology / Makeup",
+    categoryLabel: "Chemical/Mineral Makeup",
     unit: "g/kg",
     marsBaseline: 0.10,
     scale: 5.0,
@@ -606,7 +606,7 @@ window.PARAMETER_DEFINITIONS = [
     label: "Bulk Density (Fine Earth)",
     code: "BDOD",
     category: "astrobiology",
-    categoryLabel: "Astrobiology / Makeup",
+    categoryLabel: "Chemical/Mineral Makeup",
     unit: "kg/dm³",
     marsBaseline: 1.58,
     scale: 0.40,
@@ -618,7 +618,7 @@ window.PARAMETER_DEFINITIONS = [
     label: "Mineral Composition & Rock Type",
     code: "MINERAL_TYPE",
     category: "astrobiology",
-    categoryLabel: "Astrobiology / Makeup",
+    categoryLabel: "Chemical/Mineral Makeup",
     unit: "Mineralogy",
     marsBaseline: "Yellowknife Bay Mudstones & Sulfate-bearing strata",
     scale: null,
@@ -630,19 +630,19 @@ window.PARAMETER_DEFINITIONS = [
     label: "Chemical Composition (Organic Focus)",
     code: "ORGANIC_FOCUS",
     category: "astrobiology",
-    categoryLabel: "Astrobiology / Makeup",
+    categoryLabel: "Chemical/Mineral Makeup",
     unit: "Preservation",
     marsBaseline: "Organic carbon preservation target in mudstones",
     scale: null,
     desc: "Target compounds, macromolecular organic carbon, and biosignature preservation mechanisms.",
-    source: "Mars: MSL SAM Pyrolysis Gas Chromatography | Earth Analogs: Astrobiology Extreme-Environment Surveys"
+    source: "Mars: MSL SAM Pyrolysis Gas Chromatography | Earth Analogs: Chemical/Mineral Extreme-Environment Surveys"
   },
   {
     key: "emit_mineral_matrix",
     label: "Surface Mineral Spectroscopy",
     code: "EMIT_SPEC",
     category: "astrobiology",
-    categoryLabel: "Astrobiology / Spectroscopy",
+    categoryLabel: "Chemical/Mineral Spectroscopy",
     unit: "Matrix",
     marsBaseline: "Fe-Smectites, Jarosite & Calcium Sulfates",
     scale: null,
@@ -654,7 +654,7 @@ window.PARAMETER_DEFINITIONS = [
     label: "Topographic Relief & Elevation",
     code: "ELEV_TOPO",
     category: "astrobiology",
-    categoryLabel: "Astrobiology / Topography",
+    categoryLabel: "Chemical/Mineral Topography",
     unit: "m",
     marsBaseline: "-4,400 m floor / 5.5 km Mount Sharp relief",
     scale: null,
@@ -803,7 +803,7 @@ window.TEAM_METADATA = {
       "Site descriptive climatology blurbs and analog synthesis (drawer-about modal)",
       "Automated multi-planetary flythrough tour narratives and duration scripting (30s, 1m, 5m presets)",
       "Multi-Criteria Decision Matrix mission profile optimization (deduction of category weights, scientific drivers, and NASA literature references)",
-      "ISRIC SoilGrids live query astrobiology & habitability narrative interpretation relative to MSL Curiosity Gale Crater baselines"
+      "ISRIC SoilGrids live query chemical/mineral & regolith narrative interpretation relative to MSL Curiosity Gale Crater baselines"
     ],
     human_oversight: "All empirical numerical inputs, sensor scales, tolerances, and baseline ground truths are strictly anchored to verified NASA POWER, MERRA-2, ISRIC SoilGrids v2.0, and MSL Curiosity REMS/CheMin archives with zero hallucinated telemetry."
   }

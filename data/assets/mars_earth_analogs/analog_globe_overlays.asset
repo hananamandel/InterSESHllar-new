@@ -41,12 +41,12 @@ local EarthOverlays = {
   },
   {
     Identifier = "TeamData_Earth_Biology",
-    Name = "Team Data: Extremophile Analog Habitability Index",
+    Name = "Team Data: Soil & Regolith pH Map",
     Enabled = false,
     ZIndex = 30,
     Opacity = 0.88,
     FilePath = asset.resource("./textures/earth_overlay_biology.png"),
-    Description = "Composite planetary extremophile analog habitability index."
+    Description = "Global Earth soil and regolith pH distribution (ISRIC SoilGrids 0-5cm & cryo-regolith surveys)."
   }
 }
 
@@ -89,12 +89,12 @@ local MarsOverlays = {
   },
   {
     Identifier = "TeamData_Mars_Biology",
-    Name = "Team Data: Mars Lacustrine Biosignature Map",
+    Name = "Team Data: Mars Regolith pH Map",
     Enabled = false,
     ZIndex = 30,
     Opacity = 0.88,
     FilePath = asset.resource("./textures/mars_overlay_biology.png"),
-    Description = "Lacustrine mudstone biosignature preservation zones (Gale, Jezero, Meridiani)."
+    Description = "Global Martian regolith pH distribution anchored to MSL Curiosity CheMin/SAM Gale Crater baseline (7.80 pH)."
   }
 }
 

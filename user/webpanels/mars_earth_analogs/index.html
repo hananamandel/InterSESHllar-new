@@ -192,11 +192,11 @@
             </div>
           </div>
 
-          <!-- 2. Astrobiology -->
+          <!-- 2. Chemical/Mineral Makeup -->
           <div class="weight-control-row cat-astro-accent" data-cat="astrobiology">
             <div class="weight-row-top">
-              <span class="weight-icon">🧬</span>
-              <span class="weight-name">2) Astrobiology & Mineralogy</span>
+              <span class="weight-icon">🧪</span>
+              <span class="weight-name">2) Chemical/Mineral Makeup</span>
               <span class="weight-sub">(Regolith pH, Organic Carbon, Bulk Density)</span>
             </div>
             <div class="weight-row-controls">
@@ -275,7 +275,7 @@
 
         <!-- Quick suggestion chips -->
         <div class="optimizer-chips-row">
-          <button type="button" class="opt-chip" data-goal="biosignature">🧬 Biosignature Search</button>
+          <button type="button" class="opt-chip" data-goal="biosignature">🧪 Chemical/Mineral & Biosignatures</button>
           <button type="button" class="opt-chip" data-goal="traverse">🌪️ Rover Traverse & Dust</button>
           <button type="button" class="opt-chip" data-goal="drone">🚁 Solar Aerial Flight</button>
           <button type="button" class="opt-chip" data-goal="cryo">❄️ Polar Ice Core</button>
@@ -342,7 +342,7 @@
   </section>
 
   <!-- One Accordion for the Science (All categories collapsed initially) -->
-  <section class="glass-panel science-section" aria-label="Scientific Climatology & Astrobiology Accordion">
+  <section class="glass-panel science-section" aria-label="Scientific Climatology & Chemical/Mineral Accordion">
     <div class="science-header-row">
       <h3 class="science-heading">Planetary Comparison by Category</h3>
       <span class="science-hint">Click a category to expand side-by-side telemetry</span>
@@ -351,11 +351,11 @@
     <!-- Dynamic Exclusive Accordion Container -->
     <div class="science-accordion" id="science-accordion" role="tablist">
       <!-- Injected dynamically by app.js:
-           1. Temperature
-           2. Wind & air pressure
-           3. Moisture
-           4. Sunlight & UV
-           5. Astrobiology
+           1. Thermal Conditions
+           2. Chemical/Mineral Makeup
+           3. Atmospheric Dynamics
+           4. Atmospheric Moisture
+           5. Solar & UV Radiation
       -->
     </div>
   </section>
@@ -368,23 +368,23 @@
       <span>View all data</span>
     </button>
 
-    <!-- Query Astrobiology for Any Earth Location (Positioned directly on top of Tour and About This Site) -->
-    <button id="btn-toggle-astro-lookup" class="btn btn-secondary btn-drawer-toggle btn-astro-lookup" aria-expanded="false" title="Find astrobiology data for any Earth location">
+    <!-- Query Chemical/Mineral Soil Data for Any Earth Location (Positioned directly on top of Tour and About This Site) -->
+    <button id="btn-toggle-astro-lookup" class="btn btn-secondary btn-drawer-toggle btn-astro-lookup" aria-expanded="false" title="Find chemical/mineral and soil pH data for any Earth location">
       <span class="btn-label-group">
-        <span class="btn-icon">🌱</span>
-        <span class="btn-text">Find Astrobiology Data for Any Earth Location</span>
+        <span class="btn-icon">🧪</span>
+        <span class="btn-text">Find Chemical/Mineral Data for Any Earth Location</span>
       </span>
       <span class="drawer-arrow">▾</span>
     </button>
 
-    <!-- Drawer 0: Astrobiology Telemetry Query for Any Earth Location (SoilGrids Global WCS/REST) -->
+    <!-- Drawer 0: Chemical/Mineral Telemetry Query for Any Earth Location (SoilGrids Global WCS/REST) -->
     <div id="drawer-astro-lookup" class="glass-panel drawer-panel astro-lookup-panel" style="display: none;">
       <div class="drawer-header">
         <div class="astro-title-wrap">
-          <span class="astro-badge-icon">🌱</span>
+          <span class="astro-badge-icon">🧪</span>
           <div>
-            <h4>Global Earth Astrobiology Query</h4>
-            <span class="astro-subtitle">ISRIC SoilGrids 0–5cm Regolith Layer vs Gale Crater Baseline</span>
+            <h4>Global Earth Chemical/Mineral Query</h4>
+            <span class="astro-subtitle">ISRIC SoilGrids 0–5cm Regolith pH, SOC &amp; Bulk Density vs Gale Crater</span>
           </div>
         </div>
         <button id="btn-close-astro-lookup" class="btn-icon-close" title="Close" aria-label="Close">✕</button>
@@ -516,7 +516,7 @@
             <div class="filter-pill-group">
               <button class="pill-btn active" data-filter="all">All Parameters</button>
               <button class="pill-btn" data-filter="thermal">Thermal Conditions</button>
-              <button class="pill-btn" data-filter="astrobiology">Astrobiology</button>
+              <button class="pill-btn" data-filter="astrobiology">Chemical/Mineral</button>
               <button class="pill-btn" data-filter="atmospheric_dynamics">Atmospheric Dynamics</button>
               <button class="pill-btn" data-filter="atmospheric_moisture">Atmospheric Moisture</button>
               <button class="pill-btn" data-filter="radiation">Radiation</button>
@@ -565,7 +565,7 @@
       </div>
       <div class="modal-body">
         <p class="modal-description">
-          Enter your Google AI Studio Gemini API key to enable live planetary astrobiology synthesis and comparative blurb generation. If omitted, the panel uses verified peer-reviewed scientific climatology.
+          Enter your Google AI Studio Gemini API key to enable live planetary chemical/mineral synthesis and comparative blurb generation. If omitted, the panel uses verified peer-reviewed scientific climatology.
         </p>
         <div class="form-group">
           <label for="input-gemini-key" class="form-label">Gemini API Key:</label>
