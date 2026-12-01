@@ -2982,24 +2982,24 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const SITE_GALLERY_SEQUENCE = {
     aralkum: [
-      { file: "aralkum_1_aerial.png", w: 1280, h: 1208, slot: "SiteGalleryHUD1", lineSlot: "SiteCalloutLine1", startMs: 1500, endMs: 10500, r: 2.0, az: 0.38, el: 0.16, scale: 0.38 },
-      { file: "aralkum_2_ships.png", w: 1024, h: 683, slot: "SiteGalleryHUD2", lineSlot: "SiteCalloutLine2", startMs: 9500, endMs: 18500, r: 2.0, az: -0.38, el: 0.16, scale: 0.40 },
-      { file: "aralkum_3_seabed.png", w: 1280, h: 854, slot: "SiteGalleryHUD3", lineSlot: "SiteCalloutLine3", startMs: 17500, endMs: 26500, r: 2.0, az: 0.44, el: 0.02, scale: 0.40 },
-      { file: "aralkum_4_shells.png", w: 1280, h: 643, slot: "SiteGalleryHUD4", lineSlot: "SiteCalloutLine4", startMs: 25500, endMs: 34200, r: 2.0, az: -0.44, el: 0.02, scale: 0.40 }
+      { file: "aralkum_1_aerial.png", w: 1280, h: 1208, slot: "SiteGalleryHUD1", lineSlot: "SiteCalloutLine1", startMs: 1500, endMs: 10000, r: 2.0, az: 0.38, el: 0.16, scale: 0.38 },
+      { file: "aralkum_2_ships.png", w: 1024, h: 683, slot: "SiteGalleryHUD2", lineSlot: "SiteCalloutLine2", startMs: 9000, endMs: 17500, r: 2.0, az: -0.38, el: 0.16, scale: 0.40 },
+      { file: "aralkum_3_seabed.png", w: 1280, h: 854, slot: "SiteGalleryHUD3", lineSlot: "SiteCalloutLine3", startMs: 16500, endMs: 25000, r: 2.0, az: 0.44, el: 0.02, scale: 0.40 },
+      { file: "aralkum_4_shells.png", w: 1280, h: 643, slot: "SiteGalleryHUD4", lineSlot: "SiteCalloutLine4", startMs: 24000, endMs: 32200, r: 2.0, az: -0.44, el: 0.02, scale: 0.40 }
     ],
     mcmurdo: [
-      { file: "mcmurdo_1_valley.png", w: 537, h: 289, slot: "SiteGalleryHUD1", lineSlot: "SiteCalloutLine1", startMs: 2000, endMs: 12500, r: 2.0, az: 0.38, el: 0.16, scale: 0.40 },
-      { file: "mcmurdo_2_map.png", w: 500, h: 376, slot: "SiteGalleryHUD2", lineSlot: "SiteCalloutLine2", startMs: 12000, endMs: 23000, r: 2.0, az: -0.38, el: 0.16, scale: 0.42 },
-      { file: "mcmurdo_3_microbiology.png", w: 717, h: 473, slot: "SiteGalleryHUD3", lineSlot: "SiteCalloutLine3", startMs: 22500, endMs: 34000, r: 2.0, az: 0.44, el: 0.02, scale: 0.40 }
+      { file: "mcmurdo_1_valley.png", w: 537, h: 289, slot: "SiteGalleryHUD1", lineSlot: "SiteCalloutLine1", startMs: 2000, endMs: 12000, r: 2.0, az: 0.38, el: 0.16, scale: 0.40 },
+      { file: "mcmurdo_2_map.png", w: 500, h: 376, slot: "SiteGalleryHUD2", lineSlot: "SiteCalloutLine2", startMs: 11500, endMs: 22000, r: 2.0, az: -0.38, el: 0.16, scale: 0.42 },
+      { file: "mcmurdo_3_microbiology.png", w: 717, h: 473, slot: "SiteGalleryHUD3", lineSlot: "SiteCalloutLine3", startMs: 21500, endMs: 32500, r: 2.0, az: 0.44, el: 0.02, scale: 0.40 }
     ],
     lut: [
-      { file: "lut_1_kaluts.png", w: 1023, h: 642, slot: "SiteGalleryHUD1", lineSlot: "SiteCalloutLine1", startMs: 4500, endMs: 30500, r: 2.0, az: 0.38, el: 0.15, scale: 0.44, isHeroLut: true }
+      { file: "lut_1_kaluts.png", w: 1023, h: 642, slot: "SiteGalleryHUD1", lineSlot: "SiteCalloutLine1", startMs: 4500, endMs: 30000, r: 2.0, az: 0.38, el: 0.15, scale: 0.44, isHeroLut: true }
     ],
     uyuni: [
-      { file: "uyuni_1_aerial.png", w: 1280, h: 719, slot: "SiteGalleryHUD1", lineSlot: "SiteCalloutLine1", startMs: 1500, endMs: 10500, r: 2.0, az: -0.38, el: 0.16, scale: 0.40 },
-      { file: "uyuni_2_polygons.png", w: 1280, h: 959, slot: "SiteGalleryHUD2", lineSlot: "SiteCalloutLine2", startMs: 9500, endMs: 18500, r: 2.0, az: 0.38, el: 0.16, scale: 0.42 },
-      { file: "uyuni_3_crystals.png", w: 1280, h: 850, slot: "SiteGalleryHUD3", lineSlot: "SiteCalloutLine3", startMs: 17500, endMs: 26500, r: 2.0, az: -0.44, el: 0.02, scale: 0.40 },
-      { file: "uyuni_4_brine.png", w: 1280, h: 854, slot: "SiteGalleryHUD4", lineSlot: "SiteCalloutLine4", startMs: 25500, endMs: 34200, r: 2.0, az: 0.44, el: 0.02, scale: 0.40 }
+      { file: "uyuni_1_aerial.png", w: 1280, h: 719, slot: "SiteGalleryHUD1", lineSlot: "SiteCalloutLine1", startMs: 1500, endMs: 10000, r: 2.0, az: -0.38, el: 0.16, scale: 0.40 },
+      { file: "uyuni_2_polygons.png", w: 1280, h: 959, slot: "SiteGalleryHUD2", lineSlot: "SiteCalloutLine2", startMs: 9000, endMs: 17500, r: 2.0, az: 0.38, el: 0.16, scale: 0.42 },
+      { file: "uyuni_3_crystals.png", w: 1280, h: 850, slot: "SiteGalleryHUD3", lineSlot: "SiteCalloutLine3", startMs: 16500, endMs: 25000, r: 2.0, az: -0.44, el: 0.02, scale: 0.40 },
+      { file: "uyuni_4_brine.png", w: 1280, h: 854, slot: "SiteGalleryHUD4", lineSlot: "SiteCalloutLine4", startMs: 24000, endMs: 32200, r: 2.0, az: 0.44, el: 0.02, scale: 0.40 }
     ]
   };
 
@@ -4236,15 +4236,15 @@ document.addEventListener("DOMContentLoaded", () => {
       clearOverlaysKeepIdle("Mars", true);
       if (!(await planetariumWait(10000, myToken, "Mars Idle (Clear)"))) return;
 
-      // 9–24) Interplanetary flight Mars -> Earth, then 4 Earth Analogs (70.0s = 1 min 10 s each)
+      // 9–24) Interplanetary flight Mars -> Earth, then 4 Earth Analogs
       const earthLegs = [
-        { siteKey: "aralkum", label: "Aralkum Desert", speedMps: 750.0, overlayCat: "astrobiology", moveToFocusMs: 5500, postClearIdleMs: 5000, idleLabel: "Earth Idle" },
-        { siteKey: "mcmurdo", label: "McMurdo Dry Valleys", speedMps: 650.0, overlayCat: "thermal", moveToFocusMs: 5500, postClearIdleMs: 5000, idleLabel: "Earth Idle" },
-        { siteKey: "lut", label: "Lut Desert", speedMps: 600.0, overlayCat: "dynamics", moveToFocusMs: 5500, postClearIdleMs: 5000, idleLabel: "Earth Idle" },
-        { siteKey: "uyuni", label: "Salar de Uyuni", speedMps: 1350.0, overlayCat: "moisture", moveToFocusMs: 5500, postClearIdleMs: 5000, idleLabel: "Earth Idle" }
+        { siteKey: "aralkum", label: "Aralkum Desert", speedMps: 750.0, walkMs: 33000, overlayCat: "astrobiology", moveToFocusMs: 5500, postClearIdleMs: 3000, idleLabel: "Earth Idle" },
+        { siteKey: "mcmurdo", label: "McMurdo Dry Valleys", speedMps: 650.0, walkMs: 33500, overlayCat: "thermal", moveToFocusMs: 5500, postClearIdleMs: 3000, idleLabel: "Earth Idle" },
+        { siteKey: "lut", label: "Lut Desert", speedMps: 600.0, walkMs: 34500, overlayCat: "dynamics", moveToFocusMs: 5500, postClearIdleMs: 3000, idleLabel: "Earth Idle" },
+        { siteKey: "uyuni", label: "Salar de Uyuni", speedMps: 1350.0, walkMs: 33000, overlayCat: "moisture", moveToFocusMs: 5500, postClearIdleMs: 3000, idleLabel: "Earth Idle" }
       ];
 
-      // Real 3D interplanetary flight from Mars to full Earth view (5.5s), then 10s Earth Idle before Aralkum
+      // Real 3D interplanetary flight from Mars to full Earth view (5.5s), then 3s Earth Idle before Aralkum
       selectSite("aralkum", false);
       clearOverlaysKeepIdle("Mars", false);
       if (!(await flyBetweenPlanets("Earth", 34.0, 28.0, preset.earthGlobeAlt, 5.5, myToken, "Flying Mars to Earth"))) return;
@@ -4253,7 +4253,7 @@ document.addEventListener("DOMContentLoaded", () => {
           openspace.setPropertyValueSingle("NavigationHandler.OrbitalNavigator.IdleMotion.Apply", true)
         end
       `);
-      if (!(await planetariumWait(10000, myToken, "Earth Idle"))) return;
+      if (!(await planetariumWait(3000, myToken, "Earth Idle"))) return;
 
       for (const leg of earthLegs) {
         if (!state.planetariumShowActive || state.planetariumShowToken !== myToken) return;
@@ -4273,16 +4273,16 @@ document.addEventListener("DOMContentLoaded", () => {
         // 3) Gracefully transition from Focus View into Side View (6.5s)
         if (!(await glideToSideView("Earth", siteCfg, myToken, leg.siteKey, 6500, `${leg.label} Side View`))) return;
 
-        // 4) Walk forward on surface (35s) with emerging storyboard images & callout lines
-        if (!(await walkInSideView("Earth", 35000, myToken, {
+        // 4) Walk forward on surface with emerging storyboard images & callout lines
+        if (!(await walkInSideView("Earth", leg.walkMs, myToken, {
           ...siteCfg,
           speedMps: leg.speedMps * preset.walkSpeedFactor,
           gallerySiteKey: leg.siteKey,
           label: `${leg.label} Walk`
         }))) return;
 
-        // 5–7) Gracefully zoom out from Side View to Earth Idle (5s) -> Overlay (10s) -> Clear Idle (5s)
-        if (!(await zoomOutFromSideViewToIdle("Earth", siteFocus.lat, siteFocus.lon, preset.earthGlobeAlt, leg.postClearIdleMs, myToken, leg.idleLabel, leg.overlayCat, 10000, 5000))) {
+        // 5–7) Gracefully zoom out from Side View to Earth Idle (5s) -> Overlay (8s) -> Clear Idle (3s)
+        if (!(await zoomOutFromSideViewToIdle("Earth", siteFocus.lat, siteFocus.lon, preset.earthGlobeAlt, leg.postClearIdleMs, myToken, leg.idleLabel, leg.overlayCat, 8000, 5000))) {
           return;
         }
       }
