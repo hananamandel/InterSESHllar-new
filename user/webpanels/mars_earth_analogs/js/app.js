@@ -3415,6 +3415,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 me.planetariumExitRequested = true
                 me.planetariumShowActive = false
               end
+              pcall(function() openspace.clearKey("X") end)
               pcall(function() openspace.clearKey("ESC") end)
               if openspace.hasProperty("Modules.CefWebGui.Visible") then
                 openspace.setPropertyValueSingle("Modules.CefWebGui.Visible", true)
@@ -3436,15 +3437,15 @@ document.addEventListener("DOMContentLoaded", () => {
               local huds = {
                 "ScreenSpace.OverviewHUD.Enabled",
                 "ScreenSpace.OverlayLegendHUD.Enabled",
-                "ScreenSpace.SiteGalleryCalloutDot.Enabled",
+                "ScreenSpace.SiteCalloutDot.Enabled",
                 "ScreenSpace.SiteGalleryHUD1.Enabled",
                 "ScreenSpace.SiteGalleryHUD2.Enabled",
                 "ScreenSpace.SiteGalleryHUD3.Enabled",
                 "ScreenSpace.SiteGalleryHUD4.Enabled",
-                "ScreenSpace.SiteGalleryLine1.Enabled",
-                "ScreenSpace.SiteGalleryLine2.Enabled",
-                "ScreenSpace.SiteGalleryLine3.Enabled",
-                "ScreenSpace.SiteGalleryLine4.Enabled"
+                "ScreenSpace.SiteCalloutLine1.Enabled",
+                "ScreenSpace.SiteCalloutLine2.Enabled",
+                "ScreenSpace.SiteCalloutLine3.Enabled",
+                "ScreenSpace.SiteCalloutLine4.Enabled"
               }
               for _, h in ipairs(huds) do
                 if openspace.hasProperty(h) then openspace.setPropertyValueSingle(h, false) end
@@ -3454,7 +3455,8 @@ document.addEventListener("DOMContentLoaded", () => {
             GuiPath = "/Analog Surface Walk",
             IsLocal = true
           })
-          openspace.bindKey("ESC", "mars_earth.ExitPlanetariumShow")
+          openspace.bindKey("X", "mars_earth.ExitPlanetariumShow")
+          pcall(function() openspace.bindKey("ESC", "mars_earth.ExitPlanetariumShow") end)
         end)
       `);
       planetariumExitTimer = setInterval(() => {
@@ -3487,16 +3489,21 @@ document.addEventListener("DOMContentLoaded", () => {
           me.planetariumShowActive = false
           me.planetariumExitRequested = false
         end
+        pcall(function() openspace.clearKey("X") end)
         pcall(function() openspace.clearKey("ESC") end)
       `);
     }
   }
 
   window.addEventListener("keydown", (e) => {
+    const activeEl = document.activeElement;
+    const tag = (activeEl && activeEl.tagName) || "";
+    const isTyping = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (activeEl && activeEl.isContentEditable);
     const isShowBtnActive =
       (btnPlanetariumShow && btnPlanetariumShow.classList.contains("active")) ||
       (btnPlanetariumShowDome && btnPlanetariumShowDome.classList.contains("active"));
-    if (e.key === "Escape" && (state.planetariumShowActive || isShowBtnActive)) {
+    const isExitKey = e.key === "Escape" || (!isTyping && typeof e.key === "string" && e.key.toLowerCase() === "x");
+    if (isExitKey && (state.planetariumShowActive || isShowBtnActive)) {
       e.preventDefault();
       stopPlanetariumShow(false);
     }
@@ -4132,7 +4139,7 @@ document.addEventListener("DOMContentLoaded", () => {
           const rem = Math.max(0, Math.ceil((activeEv.endMs - elapsedMs) / 1000));
           updatePlanetariumStatus(`${activeEv.label} (${rem}s)`);
         } else if (untilEscape && elapsedMs >= lastEvEnd) {
-          updatePlanetariumStatus("Mars Walk (Press Esc to Exit)");
+          updatePlanetariumStatus("Mars Walk (Press X / Esc to Exit)");
         } else if (untilEscape && elapsedMs >= durationMs && nextEv) {
           const rem = Math.max(0, Math.ceil((nextEv.startMs - elapsedMs) / 1000));
           updatePlanetariumStatus(`${label} (${rem}s)`);
@@ -4257,9 +4264,7 @@ document.addEventListener("DOMContentLoaded", () => {
       clearTourOverlayQuietly();
       dismissHUD();
       setPlanetariumEscapeBinding(true);
-      if (preset.mode === "dome") {
-        setCefGuiVisible(false);
-      }
+      setCefGuiVisible(false);
       await ensureSiteGalleryRenderables();
       applyPlanetariumEnvironment(preset);
       selectSite("mars_gale", false);
