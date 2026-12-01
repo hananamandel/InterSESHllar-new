@@ -3185,34 +3185,62 @@ document.addEventListener("DOMContentLoaded", () => {
     return true;
   }
 
-  async function jumpToGlobeView(globe, lat, lon, alt, token, label, waitMs = 1500) {
+  async function flyBetweenPlanets(globe, lat, lon, alt, flightSec, token, label) {
     updatePlanetariumStatus(label);
-    openSpace.executeLuaScript(`
+    await openSpace.executeLuaScript(`
       if openspace.hasProperty("NavigationHandler.OrbitalNavigator.IdleMotion.Apply") then
         openspace.setPropertyValueSingle("NavigationHandler.OrbitalNavigator.IdleMotion.Apply", false)
       end
       if openspace.hasProperty("NavigationHandler.OrbitalNavigator.DisableRoll") then
         openspace.setPropertyValueSingle("NavigationHandler.OrbitalNavigator.DisableRoll", false)
       end
+      if openspace.hasProperty("NavigationHandler.PathNavigator.ApplyIdleMotionOnFinish") then
+        openspace.setPropertyValueSingle("NavigationHandler.PathNavigator.ApplyIdleMotionOnFinish", false)
+      end
+      if openspace.hasProperty("RenderEngine.GlobalBlackout.Factor") then
+        openspace.setPropertyValueSingle("RenderEngine.GlobalBlackout.Factor", 0.0, 0.2)
+      end
       if openspace.navigation and openspace.navigation.setFocus then
         openspace.navigation.setFocus('${globe}')
       end
-      if openspace.navigation and openspace.navigation.jumpToGeo then
-        openspace.navigation.jumpToGeo('${globe}', ${lat}, ${lon}, ${alt}, 0.35)
-      else
-        openspace.navigation.flyToGeo('${globe}', ${lat}, ${lon}, ${alt}, 0.0)
-      end
-    `);
-
-    if (!(await planetariumWait(waitMs, token, label))) return false;
-
-    await openSpace.executeLuaScript(`
-      if openspace.hasProperty("RenderEngine.GlobalBlackout.Factor") then
-        openspace.setPropertyValueSingle("RenderEngine.GlobalBlackout.Factor", 0.0, 0.25)
-      end
+      openspace.navigation.flyToGeo('${globe}', ${lat}, ${lon}, ${alt}, ${flightSec}, true)
       return true
     `, true);
-    return true;
+
+    return new Promise((resolve) => {
+      const start = performance.now();
+      const maxMs = (flightSec + 5.0) * 1000;
+      let checks = 0;
+
+      const poll = () => {
+        if (!state.planetariumShowActive || state.planetariumShowToken !== token) {
+          resolve(false);
+          return;
+        }
+        const elapsed = performance.now() - start;
+        const remaining = Math.max(0, Math.ceil((flightSec * 1000 - elapsed) / 1000));
+        updatePlanetariumStatus(`${label} (${remaining}s)`);
+        checks++;
+
+        openSpace.executeLuaScript("return openspace.navigation.isFlying()", true).then((res) => {
+          if (!state.planetariumShowActive || state.planetariumShowToken !== token) {
+            resolve(false);
+            return;
+          }
+          const flying = res && (res["1"] === true || res[1] === true);
+          if ((!flying && checks >= 3) || elapsed >= maxMs) {
+            setTimeout(() => resolve(true), 120);
+          } else {
+            setTimeout(poll, 160);
+          }
+        }).catch(() => {
+          if (elapsed >= flightSec * 1000) resolve(true);
+          else setTimeout(poll, 200);
+        });
+      };
+
+      setTimeout(poll, 350);
+    });
   }
 
   async function queryCameraGeoPose(globe, fallback = {}) {
@@ -3662,7 +3690,7 @@ document.addEventListener("DOMContentLoaded", () => {
       clearOverlaysKeepIdle("Mars", false);
       if (needsMarsFrame) {
         if (!isOnMars) {
-          if (!(await jumpToGlobeView("Mars", -4.5895, 137.4417, 6500000.0, myToken, "Framing Mars", 1500))) return;
+          if (!(await flyBetweenPlanets("Mars", -4.5895, 137.4417, 6500000.0, 5.5, myToken, "Flying to Mars"))) return;
         } else {
           if (!(await glideOutToGlobeView("Mars", -4.5895, 137.4417, 6500000.0, 3500, myToken, "Framing Mars"))) return;
         }
@@ -3703,7 +3731,7 @@ document.addEventListener("DOMContentLoaded", () => {
       clearOverlaysKeepIdle("Mars", true);
       if (!(await planetariumWait(10000, myToken, "Mars Idle (Clear)"))) return;
 
-      // 9–24) Earth Analogs Tour: each location = EXACLY 70.0s (1 min 10 s)
+      // 9–24) Interplanetary flight Mars -> Earth, then 4 Earth Analogs (70.0s = 1 min 10 s each)
       //   5.5s move to location focus + 3.0s focus hold + 6.5s glide to Side View
       //   + 35.0s fast surface walk + 5.0s graceful zoom-out + 10.0s overlay in Idle + 5.0s clear Idle = 70.0s
       const earthLegs = [
@@ -3712,7 +3740,7 @@ document.addEventListener("DOMContentLoaded", () => {
           label: "Aralkum Desert",
           speedMps: 750.0,
           overlayCat: "astrobiology",
-          moveToFocusMs: 4000, // preceded by 1500ms Earth transition jump = 5.5s total arrival
+          moveToFocusMs: 5500,
           postClearIdleMs: 5000,
           idleLabel: "Earth Idle"
         },
@@ -3745,10 +3773,10 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       ];
 
-      // Clean transition from Mars to Earth high view (1.5s) before gliding down to Aralkum
+      // Real 3D interplanetary flight from Mars to full Earth view (5.5s) before gliding to Aralkum
       selectSite("aralkum", false);
       clearOverlaysKeepIdle("Mars", false);
-      if (!(await jumpToGlobeView("Earth", 34.0, 28.0, 11500000.0, myToken, "Transitioning to Earth", 1500))) return;
+      if (!(await flyBetweenPlanets("Earth", 34.0, 28.0, 11500000.0, 5.5, myToken, "Flying Mars to Earth"))) return;
 
       for (const leg of earthLegs) {
         if (!state.planetariumShowActive || state.planetariumShowToken !== myToken) return;
@@ -3776,10 +3804,10 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
 
-      // 25) Jump back to Mars and enter Idle Mode (10s)
+      // 25) Real 3D interplanetary flight back to Mars and enter Idle Mode (10s)
       clearOverlaysKeepIdle("Earth", false);
       selectSite("mars_gale", false);
-      if (!(await jumpToGlobeView("Mars", -4.5895, 137.4417, 6500000.0, myToken, "Returning to Mars", 1500))) return;
+      if (!(await flyBetweenPlanets("Mars", -4.5895, 137.4417, 6500000.0, 5.5, myToken, "Flying back to Mars"))) return;
       clearOverlaysKeepIdle("Mars", true);
       if (!(await planetariumWait(10000, myToken, "Mars Idle"))) return;
 
