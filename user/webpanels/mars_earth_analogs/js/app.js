@@ -81,12 +81,12 @@ document.addEventListener("DOMContentLoaded", () => {
       heading: 210.0     // Exact vista facing McMurdo Dry Valleys & Transantarctic glaciers
     },
     lut: {
-      camLat: 29.9500,
-      camLon: 58.8000,
-      camAlt: 1800.0,    // 1.8 km over southern Lut Desert
-      pitch: 1.40,       // Tangent to surface looking across yardang corridors
+      camLat: 30.5207,
+      camLon: 58.7983,
+      camAlt: 348.2,     // 348 m over Lut Desert plain facing Kalut/mountain ridge
+      pitch: 1.46,       // Tangent to surface looking across desert floor to ridges
       yaw: 0.0,          // Level desert horizon
-      heading: 340.0     // Facing along Kalut yardangs
+      heading: 72.0      // Facing east-northeast across Lut plain toward striped ridge line
     },
     aralkum: {
       camLat: 44.6500,
@@ -273,8 +273,8 @@ document.addEventListener("DOMContentLoaded", () => {
               local lift = (dValley > 7.0) and math.min(3200.0, (dValley - 7.0) * 160.0) or 0.0
               return 2700.0 + lift
             elseif lat > 25.0 and lat < 35.0 and lon > 50.0 and lon < 65.0 then
-              -- Lut Desert: Kalut Yardang corridors with periodic ridge relief (+250 m)
-              return 1800.0 + 250.0 * (math.sin(lon * 80.0))^2
+              -- Lut Desert: Low-altitude desert floor (348 m) with periodic ridge relief (+180 m)
+              return 348.0 + 180.0 * (math.sin(lon * 80.0))^2
             elseif lat < -15.0 and lat > -25.0 and lon < -60.0 and lon > -75.0 then
               -- Salar de Uyuni: Flat salt crust base 5600 m, Volcán Tunupa peak to north (-19.83°N, -67.65°E) rising +3200 m
               local vLat = -19.83

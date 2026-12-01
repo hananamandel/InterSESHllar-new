@@ -54,7 +54,7 @@ The **Side view** button executes an eye-level, low-altitude flyover oriented ho
    - Flies the camera close to the surface where 3D elevation relief and high-resolution textures are at maximum fidelity:
      * **Mars: Gale Crater**: Drops to 3,800 m altitude on the northern floor of Aeolis Palus, maintaining full CTX mosaic texture crispness across the central crater floor, facing **Mount Sharp** (Aeolis Mons) along heading 150°.
      * **McMurdo Dry Valleys**: Drops to 2,709 m altitude over the McMurdo Dry Valleys (-77.50°, 161.93°), looking across the ice-free mountain ridges and Transantarctic glaciers along heading 210°.
-     * **Lut Desert**: Drops to 1,800 m altitude over the southern margin of the giant yardang field, looking down the wind corridors along heading 340°.
+     * **Lut Desert**: Drops to 348 m altitude over the Lut Desert floor (30.52°, 58.80°), looking east-northeast across the desert plain toward the striped mountain ridges along heading 72°.
      * **Aralkum Desert**: Drops to 2,000 m altitude over the desiccated seabed facing west toward the Ustyurt Plateau cliffs along heading 270°.
      * **Salar de Uyuni**: Drops to 5,600 m altitude (~1,940 m ground clearance above the 3,656 m elevation salt flat) looking toward Volcán Tunupa along heading 350°.
      * **Custom Earth Locations**: Automatically calculates safe ground clearance based on queried elevation.
