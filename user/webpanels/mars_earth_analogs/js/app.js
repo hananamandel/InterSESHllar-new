@@ -3110,7 +3110,7 @@ document.addEventListener("DOMContentLoaded", () => {
     return await waitForCameraArrival(token, 5500);
   }
 
-  async function glideToSideView(globe, targetCfg, token, siteKey, durationMs = 2800) {
+  async function glideToSideView(globe, targetCfg, token, siteKey, durationMs = 6500) {
     let sLat = targetCfg.camLat;
     let sLon = targetCfg.camLon;
     let sAlt = Math.max(5000.0, targetCfg.camAlt * 10);
@@ -3446,7 +3446,7 @@ document.addEventListener("DOMContentLoaded", () => {
       // 3) Orient monotonically FROM Gale Crater straight into Side View (no zoom out!)
       updatePlanetariumStatus("Entering Gale Side View...");
       const galeCfg = SIDE_VIEW_CONFIGS.mars_gale;
-      if (!(await glideToSideView("Mars", galeCfg, myToken, "mars_gale", 2800))) return;
+      if (!(await glideToSideView("Mars", galeCfg, myToken, "mars_gale", 6500))) return;
 
       // 4) Walk forward in Gale Side View at a fast pace keeping orientation fixed (30s)
       if (!(await walkInSideView("Mars", 30000, myToken, { ...galeCfg, speedMps: 1200.0, label: "Gale Crater Walk" }))) return;
@@ -3507,7 +3507,7 @@ document.addEventListener("DOMContentLoaded", () => {
         // Monotonic glide FROM focused site straight into Side View, then walk 30s
         const siteCfg = SIDE_VIEW_CONFIGS[leg.siteKey];
         updatePlanetariumStatus(`${leg.label} Side View...`);
-        if (!(await glideToSideView("Earth", siteCfg, myToken, leg.siteKey, 2600))) return;
+        if (!(await glideToSideView("Earth", siteCfg, myToken, leg.siteKey, 6500))) return;
         if (!(await walkInSideView("Earth", 30000, myToken, { ...siteCfg, speedMps: leg.speedMps, label: `${leg.label} Walk` }))) return;
 
         // Zoom out to full Earth view + Idle + Overlay (10s), then remove overlay and stay in Idle
@@ -3545,7 +3545,7 @@ document.addEventListener("DOMContentLoaded", () => {
         heading: 35.0
       };
       updatePlanetariumStatus("Entering South Gale Side View...");
-      if (!(await glideToSideView("Mars", altGaleCfg, myToken, "mars_gale", 2600))) return;
+      if (!(await glideToSideView("Mars", altGaleCfg, myToken, "mars_gale", 6500))) return;
 
       if (!(await walkInSideView("Mars", 30000, myToken, {
         ...altGaleCfg,
