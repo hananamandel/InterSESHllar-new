@@ -2994,8 +2994,10 @@ document.addEventListener("DOMContentLoaded", () => {
       { file: "mcmurdo_3_microbiology.png", w: 717, h: 473, slot: "SiteGalleryHUD3", lineSlot: "SiteCalloutLine3", startMs: 21500, endMs: 32500, r: 2.0, az: 0.44, el: 0.02, scale: 0.40 }
     ],
     lut: [
-      { file: "lut_1_kaluts.png", w: 1023, h: 642, slot: "SiteGalleryHUD1", lineSlot: "SiteCalloutLine1", startMs: 2500, endMs: 18500, r: 2.0, az: 0.38, el: 0.16, scale: 0.42 },
-      { file: "lut_2_aerial.png", w: 720, h: 480, slot: "SiteGalleryHUD2", lineSlot: "SiteCalloutLine2", startMs: 17000, endMs: 33000, r: 2.0, az: -0.38, el: 0.16, scale: 0.42 }
+      { file: "lut_1_kaluts.png", w: 1023, h: 642, slot: "SiteGalleryHUD1", lineSlot: "SiteCalloutLine1", startMs: 1500, endMs: 10000, r: 2.0, az: 0.38, el: 0.16, scale: 0.40 },
+      { file: "lut_2_aerial.png", w: 720, h: 480, slot: "SiteGalleryHUD2", lineSlot: "SiteCalloutLine2", startMs: 9000, endMs: 17500, r: 2.0, az: -0.38, el: 0.16, scale: 0.40 },
+      { file: "lut_3_dunes.png", w: 540, h: 558, slot: "SiteGalleryHUD3", lineSlot: "SiteCalloutLine3", startMs: 16500, endMs: 25000, r: 2.0, az: 0.44, el: 0.02, scale: 0.30 },
+      { file: "lut_4_lakes.png", w: 540, h: 405, slot: "SiteGalleryHUD4", lineSlot: "SiteCalloutLine4", startMs: 24000, endMs: 32200, r: 2.0, az: -0.44, el: 0.02, scale: 0.40 }
     ],
     uyuni: [
       { file: "uyuni_1_aerial.png", w: 1280, h: 719, slot: "SiteGalleryHUD1", lineSlot: "SiteCalloutLine1", startMs: 1500, endMs: 10000, r: 2.0, az: -0.38, el: 0.16, scale: 0.40 },
@@ -4242,7 +4244,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const earthLegs = [
         { siteKey: "aralkum", label: "Aralkum Desert", speedMps: 750.0, walkMs: 33000, overlayCat: "astrobiology", moveToFocusMs: 5500, postClearIdleMs: 3000, idleLabel: "Earth Idle" },
         { siteKey: "mcmurdo", label: "McMurdo Dry Valleys", speedMps: 650.0, walkMs: 33500, overlayCat: "thermal", moveToFocusMs: 5500, postClearIdleMs: 3000, idleLabel: "Earth Idle" },
-        { siteKey: "lut", label: "Lut Desert", speedMps: 600.0, walkMs: 34500, overlayCat: "dynamics", moveToFocusMs: 5500, postClearIdleMs: 3000, idleLabel: "Earth Idle" },
+        { siteKey: "lut", label: "Lut Desert", speedMps: 600.0, walkMs: 33000, overlayCat: "dynamics", moveToFocusMs: 5500, postClearIdleMs: 3000, idleLabel: "Earth Idle" },
         { siteKey: "uyuni", label: "Salar de Uyuni", speedMps: 1350.0, walkMs: 33000, overlayCat: "moisture", moveToFocusMs: 5500, postClearIdleMs: 3000, idleLabel: "Earth Idle" }
       ];
 
