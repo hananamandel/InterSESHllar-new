@@ -3087,13 +3087,20 @@ document.addEventListener("DOMContentLoaded", () => {
     const vx = v.x * midBasis.right.x + v.y * midBasis.right.y + v.z * midBasis.right.z;
     const vy = v.x * midBasis.up.x + v.y * midBasis.up.y + v.z * midBasis.up.z;
 
+    const avx = Math.abs(vx);
+    const avy = Math.abs(vy);
+    // OpenSpace ScreenSpaceImageLocal sets halfWidth = Scale and halfHeight = Scale * (H / W).
+    // Pre-rendered line PNGs span 480px on the major axis inside a +24px padded canvas,
+    // so Scale * (innerW / pngW) must equal 0.5 * avx.
+    const lineScale = (avx >= avy)
+      ? 0.5 * avx * (504.0 / 480.0)
+      : 0.5 * (avx + avy * (24.0 / 480.0));
+
     return {
       r: midR,
       az: midAz,
       el: midEl,
-      // Pre-rendered diagonal line PNG spans 480px inside a 504px padded canvas;
-      // OpenSpace sets max(halfW, halfH) = Scale, so (504/480) locks tips to Dot -> Corner.
-      scale: 0.5 * Math.max(Math.abs(vx), Math.abs(vy)) * (504.0 / 480.0)
+      scale: lineScale
     };
   }
 
@@ -3124,8 +3131,8 @@ document.addEventListener("DOMContentLoaded", () => {
       local slots = {
         { id = "SiteGalleryHUD1", lineId = "SiteCalloutLine1", lineName = "Site Callout Line 1", name = "Site Gallery HUD 1", rae = { 2.0,  0.38,  0.16 } },
         { id = "SiteGalleryHUD2", lineId = "SiteCalloutLine2", lineName = "Site Callout Line 2", name = "Site Gallery HUD 2", rae = { 2.0, -0.38,  0.16 } },
-        { id = "SiteGalleryHUD3", lineId = "SiteCalloutLine3", lineName = "Site Callout Line 3", name = "Site Gallery HUD 3", rae = { 2.0,  0.44, -0.04 } },
-        { id = "SiteGalleryHUD4", lineId = "SiteCalloutLine4", lineName = "Site Callout Line 4", name = "Site Gallery HUD 4", rae = { 2.0, -0.44, -0.04 } }
+        { id = "SiteGalleryHUD3", lineId = "SiteCalloutLine3", lineName = "Site Callout Line 3", name = "Site Gallery HUD 3", rae = { 2.0,  0.44,  0.02 } },
+        { id = "SiteGalleryHUD4", lineId = "SiteCalloutLine4", lineName = "Site Callout Line 4", name = "Site Gallery HUD 4", rae = { 2.0, -0.44,  0.02 } }
       }
       local fallback = openspace.absPath("\${ASSETS}/mars_earth_analogs/textures/sites/aralkum_1_aerial.png")
       for _, slot in ipairs(slots) do
