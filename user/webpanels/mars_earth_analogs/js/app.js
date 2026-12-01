@@ -3947,6 +3947,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const turnAmpDeg = cfg.turnAmpDeg || 0.0;
     const turnPeriodSec = cfg.turnPeriodSec || 18.0;
     const turnSweepDeg = cfg.turnSweepDeg || 0.0;
+    const turnSweepDurationMs = cfg.turnSweepDurationMs || durationMs;
     const untilEscape = Boolean(cfg.untilEscape);
     const overviewEvents = Array.isArray(cfg.overviewEvents)
       ? cfg.overviewEvents.map((ev) => ({ ...ev, shown: false, hidden: false }))
@@ -4002,7 +4003,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const dt = Math.min(1.5, Math.max(0.0, (now - prevTime) / 1000.0));
         prevTime = now;
 
-        const walkFrac = Math.min(1.0, Math.max(0.0, elapsedMs / Math.max(1.0, durationMs)));
+        const walkFrac = Math.min(1.0, Math.max(0.0, elapsedMs / Math.max(1.0, turnSweepDurationMs)));
         const smoothFrac = walkFrac * walkFrac * (3.0 - 2.0 * walkFrac);
         const turnOffset = (turnAmpDeg > 0
           ? turnAmpDeg * Math.sin((2.0 * Math.PI * (elapsedMs / 1000.0)) / turnPeriodSec)
@@ -4305,15 +4306,16 @@ document.addEventListener("DOMContentLoaded", () => {
       };
       if (!(await glideToSideView("Mars", altGaleCfg, myToken, "mars_gale", 6500, "Entering South Gale Side View"))) return;
 
-      if (!(await walkInSideView("Mars", 30000, myToken, {
+      if (!(await walkInSideView("Mars", 3000, myToken, {
         ...altGaleCfg,
         speedMps: 1000.0 * preset.walkSpeedFactor,
         postEventSpeedMps: 750.0 * preset.walkSpeedFactor,
         turnSweepDeg: -12.0,
+        turnSweepDurationMs: 25000,
         untilEscape: true,
         overviewEvents: [
-          { startMs: 30000, endMs: 40000, file: "hud_overview_location_mars_gale.png", label: "Mars General Overview" },
-          { startMs: 43000, endMs: 53000, file: "hud_comparison_matrix.png", label: "Comparison Matrix" }
+          { startMs: 3000, endMs: 13000, file: "hud_overview_location_mars_gale.png", label: "Mars General Overview" },
+          { startMs: 15000, endMs: 25000, file: "hud_comparison_matrix.png", label: "Comparison Matrix" }
         ],
         label: "South Gale Walkabout"
       }))) return;
