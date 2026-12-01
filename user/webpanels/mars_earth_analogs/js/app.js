@@ -2977,13 +2977,13 @@ document.addEventListener("DOMContentLoaded", () => {
     aralkum: [
       { file: "aralkum_1_aerial.png", w: 1280, h: 1208, slot: "SiteGalleryHUD1", lineSlot: "SiteCalloutLine1", startMs: 1500, endMs: 10500, r: 2.0, az: 0.38, el: 0.16, scale: 0.38 },
       { file: "aralkum_2_ships.png", w: 1024, h: 683, slot: "SiteGalleryHUD2", lineSlot: "SiteCalloutLine2", startMs: 9500, endMs: 18500, r: 2.0, az: -0.38, el: 0.16, scale: 0.40 },
-      { file: "aralkum_3_seabed.png", w: 1280, h: 854, slot: "SiteGalleryHUD3", lineSlot: "SiteCalloutLine3", startMs: 17500, endMs: 26500, r: 2.0, az: 0.44, el: -0.04, scale: 0.40 },
-      { file: "aralkum_4_shells.png", w: 1280, h: 643, slot: "SiteGalleryHUD4", lineSlot: "SiteCalloutLine4", startMs: 25500, endMs: 34200, r: 2.0, az: -0.44, el: -0.04, scale: 0.40 }
+      { file: "aralkum_3_seabed.png", w: 1280, h: 854, slot: "SiteGalleryHUD3", lineSlot: "SiteCalloutLine3", startMs: 17500, endMs: 26500, r: 2.0, az: 0.44, el: 0.02, scale: 0.40 },
+      { file: "aralkum_4_shells.png", w: 1280, h: 643, slot: "SiteGalleryHUD4", lineSlot: "SiteCalloutLine4", startMs: 25500, endMs: 34200, r: 2.0, az: -0.44, el: 0.02, scale: 0.40 }
     ],
     mcmurdo: [
       { file: "mcmurdo_1_valley.png", w: 537, h: 289, slot: "SiteGalleryHUD1", lineSlot: "SiteCalloutLine1", startMs: 2000, endMs: 12500, r: 2.0, az: 0.38, el: 0.16, scale: 0.40 },
       { file: "mcmurdo_2_map.png", w: 500, h: 376, slot: "SiteGalleryHUD2", lineSlot: "SiteCalloutLine2", startMs: 12000, endMs: 23000, r: 2.0, az: -0.38, el: 0.16, scale: 0.42 },
-      { file: "mcmurdo_3_microbiology.png", w: 717, h: 473, slot: "SiteGalleryHUD3", lineSlot: "SiteCalloutLine3", startMs: 22500, endMs: 34000, r: 2.0, az: 0.44, el: -0.04, scale: 0.40 }
+      { file: "mcmurdo_3_microbiology.png", w: 717, h: 473, slot: "SiteGalleryHUD3", lineSlot: "SiteCalloutLine3", startMs: 22500, endMs: 34000, r: 2.0, az: 0.44, el: 0.02, scale: 0.40 }
     ],
     lut: [
       { file: "lut_1_kaluts.png", w: 1023, h: 642, slot: "SiteGalleryHUD1", lineSlot: "SiteCalloutLine1", startMs: 4500, endMs: 30500, r: 2.0, az: 0.38, el: 0.15, scale: 0.44, isHeroLut: true }
@@ -2991,8 +2991,8 @@ document.addEventListener("DOMContentLoaded", () => {
     uyuni: [
       { file: "uyuni_1_aerial.png", w: 1280, h: 719, slot: "SiteGalleryHUD1", lineSlot: "SiteCalloutLine1", startMs: 1500, endMs: 10500, r: 2.0, az: -0.38, el: 0.16, scale: 0.40 },
       { file: "uyuni_2_polygons.png", w: 1280, h: 959, slot: "SiteGalleryHUD2", lineSlot: "SiteCalloutLine2", startMs: 9500, endMs: 18500, r: 2.0, az: 0.38, el: 0.16, scale: 0.42 },
-      { file: "uyuni_3_crystals.png", w: 1280, h: 850, slot: "SiteGalleryHUD3", lineSlot: "SiteCalloutLine3", startMs: 17500, endMs: 26500, r: 2.0, az: -0.44, el: -0.04, scale: 0.40 },
-      { file: "uyuni_4_brine.png", w: 1280, h: 854, slot: "SiteGalleryHUD4", lineSlot: "SiteCalloutLine4", startMs: 25500, endMs: 34200, r: 2.0, az: 0.44, el: -0.04, scale: 0.40 }
+      { file: "uyuni_3_crystals.png", w: 1280, h: 850, slot: "SiteGalleryHUD3", lineSlot: "SiteCalloutLine3", startMs: 17500, endMs: 26500, r: 2.0, az: -0.44, el: 0.02, scale: 0.40 },
+      { file: "uyuni_4_brine.png", w: 1280, h: 854, slot: "SiteGalleryHUD4", lineSlot: "SiteCalloutLine4", startMs: 25500, endMs: 34200, r: 2.0, az: 0.44, el: 0.02, scale: 0.40 }
     ]
   };
 
@@ -3091,8 +3091,9 @@ document.addEventListener("DOMContentLoaded", () => {
       r: midR,
       az: midAz,
       el: midEl,
-      scale: 0.5 * Math.hypot(vx, vy),
-      rollRad: Math.atan2(vy, vx)
+      // Pre-rendered diagonal line PNG spans 480px inside a 504px padded canvas;
+      // OpenSpace sets max(halfW, halfH) = Scale, so (504/480) locks tips to Dot -> Corner.
+      scale: 0.5 * Math.max(Math.abs(vx), Math.abs(vy)) * (504.0 / 480.0)
     };
   }
 
@@ -3210,6 +3211,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const linePrefix = `ScreenSpace.${item.lineSlot}`;
     const rFinal = item.r || 2.0;
     const lineGeom = computeCalloutLineGeometry(item, dotRae);
+    const modeTag = (preset && preset.mode === "dome") ? "dome" : "pc";
+    const lineFile = (rawItem.siteKey !== undefined && rawItem.siteIdx !== undefined)
+      ? `line_${modeTag}_${rawItem.siteKey}_${rawItem.siteIdx}.png`
+      : "site_callout_line.png";
 
     openSpace.executeLuaScript(`
       if openspace.hasProperty("ScreenSpace.SiteCalloutDot.Enabled") then
@@ -3225,13 +3230,13 @@ document.addEventListener("DOMContentLoaded", () => {
         openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.Scale", ${dotRae.pulseScale || 0.10}, 0.45, "QuadraticEaseOut")
       end
       if openspace.hasProperty("${linePrefix}.Enabled") then
-        openspace.setPropertyValueSingle("${linePrefix}.TexturePath", openspace.absPath("\${ASSETS}/mars_earth_analogs/textures/sites/site_callout_line.png"))
+        openspace.setPropertyValueSingle("${linePrefix}.TexturePath", openspace.absPath("\${ASSETS}/mars_earth_analogs/textures/sites/${lineFile}"))
         openspace.setPropertyValueSingle("${linePrefix}.UseRadiusAzimuthElevation", true)
         openspace.setPropertyValueSingle("${linePrefix}.UsePerspectiveProjection", true)
         openspace.setPropertyValueSingle("${linePrefix}.FaceCamera", true)
         openspace.setPropertyValueSingle("${linePrefix}.RenderDuringBlackout", false)
         openspace.setPropertyValueSingle("${linePrefix}.Fade", 1.0)
-        openspace.setPropertyValueSingle("${linePrefix}.Rotation", { 0.0, 0.0, ${lineGeom.rollRad} })
+        openspace.setPropertyValueSingle("${linePrefix}.Rotation", { 0.0, 0.0, 0.0 })
         openspace.setPropertyValueSingle("${linePrefix}.RadiusAzimuthElevation", { ${dotRae.r + 0.015}, ${dotRae.az}, ${dotRae.el} })
         openspace.setPropertyValueSingle("${linePrefix}.Scale", 0.005)
         openspace.setPropertyValueSingle("${linePrefix}.Opacity", 0.0)
@@ -3245,7 +3250,7 @@ document.addEventListener("DOMContentLoaded", () => {
         openspace.setPropertyValueSingle("${prefix}.RenderDuringBlackout", false)
         openspace.setPropertyValueSingle("${prefix}.Fade", 1.0)
         openspace.setPropertyValueSingle("${prefix}.RadiusAzimuthElevation", { ${dotRae.r}, ${dotRae.az}, ${dotRae.el} })
-        openspace.setPropertyValueSingle("${prefix}.Scale", 0.04)
+        openspace.setPropertyValueSingle("${prefix}.Scale", 0.005)
         openspace.setPropertyValueSingle("${prefix}.Opacity", 0.0)
         openspace.setPropertyValueSingle("${prefix}.Enabled", true)
       end
@@ -3255,13 +3260,13 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!state.planetariumShowActive) return;
       openSpace.executeLuaScript(`
         if openspace.hasProperty("${linePrefix}.Enabled") then
-          openspace.setPropertyValueSingle("${linePrefix}.RadiusAzimuthElevation", { ${lineGeom.r}, ${lineGeom.az}, ${lineGeom.el} }, 1.1, "QuadraticEaseOut")
-          openspace.setPropertyValueSingle("${linePrefix}.Scale", ${lineGeom.scale}, 1.1, "QuadraticEaseOut")
+          openspace.setPropertyValueSingle("${linePrefix}.RadiusAzimuthElevation", { ${lineGeom.r}, ${lineGeom.az}, ${lineGeom.el} }, 1.05, "QuadraticEaseOut")
+          openspace.setPropertyValueSingle("${linePrefix}.Scale", ${lineGeom.scale}, 1.05, "QuadraticEaseOut")
           openspace.setPropertyValueSingle("${linePrefix}.Opacity", 0.92, 0.95, "QuadraticEaseOut")
         end
         if openspace.hasProperty("${prefix}.Enabled") then
-          openspace.setPropertyValueSingle("${prefix}.RadiusAzimuthElevation", { ${rFinal}, ${item.az}, ${item.el} }, 1.1, "QuadraticEaseOut")
-          openspace.setPropertyValueSingle("${prefix}.Scale", ${item.scale}, 1.1, "QuadraticEaseOut")
+          openspace.setPropertyValueSingle("${prefix}.RadiusAzimuthElevation", { ${rFinal}, ${item.az}, ${item.el} }, 1.05, "QuadraticEaseOut")
+          openspace.setPropertyValueSingle("${prefix}.Scale", ${item.scale}, 1.05, "QuadraticEaseOut")
           openspace.setPropertyValueSingle("${prefix}.Opacity", 1.0, 0.95, "QuadraticEaseOut")
         end
         if openspace.hasProperty("ScreenSpace.SiteCalloutDot.Enabled") then
@@ -3284,7 +3289,7 @@ document.addEventListener("DOMContentLoaded", () => {
       end
       if openspace.hasProperty("${prefix}.Enabled") then
         openspace.setPropertyValueSingle("${prefix}.Opacity", 0.0, 0.9, "QuadraticEaseOut")
-        openspace.setPropertyValueSingle("${prefix}.Scale", 0.06, 0.9, "QuadraticEaseOut")
+        openspace.setPropertyValueSingle("${prefix}.Scale", 0.005, 0.9, "QuadraticEaseOut")
         openspace.setPropertyValueSingle("${prefix}.RadiusAzimuthElevation", { ${dotRae.r}, ${dotRae.az}, ${dotRae.el} }, 0.9, "QuadraticEaseOut")
       end
     `);
@@ -3815,7 +3820,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const turnPeriodSec = cfg.turnPeriodSec || 18.0;
     const label = cfg.label || "Surface Walk";
     const galleryItems = (cfg.gallerySiteKey && SITE_GALLERY_SEQUENCE[cfg.gallerySiteKey])
-      ? SITE_GALLERY_SEQUENCE[cfg.gallerySiteKey].map((item) => ({ ...item, started: false, retracted: false }))
+      ? SITE_GALLERY_SEQUENCE[cfg.gallerySiteKey].map((item, idx) => ({ ...item, siteKey: cfg.gallerySiteKey, siteIdx: idx, started: false, retracted: false }))
       : [];
 
     let curLat = cfg.camLat;
@@ -4070,10 +4075,16 @@ document.addEventListener("DOMContentLoaded", () => {
         { siteKey: "uyuni", label: "Salar de Uyuni", speedMps: 1350.0, overlayCat: "moisture", moveToFocusMs: 5500, postClearIdleMs: 5000, idleLabel: "Earth Idle" }
       ];
 
-      // Real 3D interplanetary flight from Mars to full Earth view (5.5s) before gliding to Aralkum
+      // Real 3D interplanetary flight from Mars to full Earth view (5.5s), then 10s Earth Idle before Aralkum
       selectSite("aralkum", false);
       clearOverlaysKeepIdle("Mars", false);
       if (!(await flyBetweenPlanets("Earth", 34.0, 28.0, preset.earthGlobeAlt, 5.5, myToken, "Flying Mars to Earth"))) return;
+      openSpace.executeLuaScript(`
+        if openspace.hasProperty("NavigationHandler.OrbitalNavigator.IdleMotion.Apply") then
+          openspace.setPropertyValueSingle("NavigationHandler.OrbitalNavigator.IdleMotion.Apply", true)
+        end
+      `);
+      if (!(await planetariumWait(10000, myToken, "Earth Idle"))) return;
 
       for (const leg of earthLegs) {
         if (!state.planetariumShowActive || state.planetariumShowToken !== myToken) return;
