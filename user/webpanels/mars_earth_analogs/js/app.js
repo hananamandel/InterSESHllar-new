@@ -166,6 +166,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const btnTourPrev = document.getElementById("btn-tour-prev");
   const btnTourNext = document.getElementById("btn-tour-next");
   const selTourSpeed = document.getElementById("sel-tour-speed");
+  const btnPlanetariumShow = document.getElementById("btn-planetarium-show");
+  const labelPlanetariumShow = document.getElementById("label-planetarium-show");
+  const badgePlanetariumStatus = document.getElementById("planetarium-status-badge");
 
   // DOM Elements - Modal: View All Data
   const btnOpenAllData = document.getElementById("btn-open-all-data");
@@ -2554,6 +2557,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function startOrResumeTour(startIndex = null) {
+    if (state.planetariumShowActive) {
+      stopPlanetariumShow(false);
+    }
     state.tourActive = true;
     tourCancellation = false;
     if (startIndex !== null) {
@@ -2844,6 +2850,403 @@ document.addEventListener("DOMContentLoaded", () => {
       console.error("Tour sequence error:", err);
       stopTour();
     }
+  }
+
+  // ----------------------------------------------------
+  // Planetarium Show Mode (Automated Dome Presentation)
+  // 1) Mars Idle Mode (10s)
+  // 2) 5 Mars Overlays in Idle Mode without rezoom/reorient (10s each)
+  // 3) Zoom into whole Gale Crater (stay 5s)
+  // 4) Glide monotonically FROM Gale Crater straight into Side View (no planet zoom-out)
+  // ----------------------------------------------------
+  function updatePlanetariumStatus(text) {
+    if (badgePlanetariumStatus) {
+      badgePlanetariumStatus.innerText = text;
+    }
+  }
+
+  function stopPlanetariumShow(completed = false) {
+    state.planetariumShowActive = false;
+    state.planetariumShowToken = (state.planetariumShowToken || 0) + 1;
+
+    if (btnPlanetariumShow) {
+      btnPlanetariumShow.classList.remove("active");
+      btnPlanetariumShow.setAttribute("aria-pressed", "false");
+    }
+    if (labelPlanetariumShow) {
+      labelPlanetariumShow.innerText = "Planetarium Show";
+    }
+    updatePlanetariumStatus(completed ? "Complete" : "Ready");
+
+    if (!completed) {
+      setIdleMotion(false);
+      clearTourOverlayQuietly();
+      dismissHUD();
+      renderScienceAccordion();
+    }
+  }
+
+  function planetariumWait(ms, token, label) {
+    return new Promise((resolve) => {
+      const start = performance.now();
+      const tick = () => {
+        if (!state.planetariumShowActive || state.planetariumShowToken !== token) {
+          resolve(false);
+          return;
+        }
+        const elapsed = performance.now() - start;
+        const remaining = Math.max(0, Math.ceil((ms - elapsed) / 1000));
+        updatePlanetariumStatus(`${label} (${remaining}s)`);
+        if (elapsed >= ms) {
+          resolve(true);
+        } else {
+          setTimeout(tick, 200);
+        }
+      };
+      tick();
+    });
+  }
+
+  function waitForCameraArrival(token, maxWaitMs = 6000) {
+    return new Promise((resolve) => {
+      const start = performance.now();
+      let checks = 0;
+      const poll = () => {
+        if (!state.planetariumShowActive || state.planetariumShowToken !== token) {
+          resolve(false);
+          return;
+        }
+        checks++;
+        openSpace.executeLuaScript("return openspace.navigation.isFlying()", true).then((res) => {
+          if (!state.planetariumShowActive || state.planetariumShowToken !== token) {
+            resolve(false);
+            return;
+          }
+          const flying = res && (res["1"] === true || res[1] === true);
+          if ((!flying && checks >= 2) || (performance.now() - start) >= maxWaitMs) {
+            setTimeout(() => resolve(true), 120);
+          } else {
+            setTimeout(poll, 140);
+          }
+        }).catch(() => resolve(true));
+      };
+      setTimeout(poll, 300);
+    });
+  }
+
+  async function glideGaleToSideView(token, durationMs = 2800) {
+    let sLat = -5.41, sLon = 137.19, sAlt = 240000.0, sPitch = 0.0;
+    try {
+      const info = await openSpace.executeLuaScript(`
+        return {
+          geo = openspace.globebrowsing.geoPositionForCamera(),
+          state = openspace.navigation.getNavigationState()
+        }
+      `, true);
+      const payload = info && (info["1"] || info[1]);
+      if (payload && payload.geo && payload.geo.length >= 3 && !isNaN(payload.geo[2])) {
+        sLat = payload.geo[0];
+        sLon = payload.geo[1];
+        sAlt = Math.max(5000.0, payload.geo[2]);
+      }
+      if (payload && payload.state && typeof payload.state.Pitch === "number") {
+        sPitch = payload.state.Pitch;
+      }
+    } catch (e) {
+      console.warn("Could not query Gale starting pose, using defaults:", e);
+    }
+
+    if (!state.planetariumShowActive || state.planetariumShowToken !== token) return false;
+
+    const cfg = SIDE_VIEW_CONFIGS.mars_gale;
+    const tLat = cfg.camLat;
+    const tLon = cfg.camLon;
+    const tAlt = cfg.camAlt;
+    const tPitch = cfg.pitch;
+    const tHeading = cfg.heading || 150.0;
+
+    openSpace.executeLuaScript(`
+      if openspace.hasProperty("NavigationHandler.OrbitalNavigator.FollowAnchorNodeRotation") then
+        openspace.setPropertyValueSingle("NavigationHandler.OrbitalNavigator.FollowAnchorNodeRotation", true)
+      end
+      if openspace.hasProperty("NavigationHandler.OrbitalNavigator.DisableRoll") then
+        openspace.setPropertyValueSingle("NavigationHandler.OrbitalNavigator.DisableRoll", true)
+      end
+      local me = rawget(_G, "mars_earth")
+      if me then me.heading = ${tHeading} end
+    `);
+
+    return new Promise((resolve) => {
+      const startTime = performance.now();
+      let lastSend = 0;
+
+      const step = (now) => {
+        if (!state.planetariumShowActive || state.planetariumShowToken !== token) {
+          resolve(false);
+          return;
+        }
+        const raw = Math.min(1.0, (now - startTime) / durationMs);
+        if (raw < 1.0 && (now - lastSend) < 33) {
+          requestAnimationFrame(step);
+          return;
+        }
+        lastSend = now;
+
+        const e = raw * raw * (3.0 - 2.0 * raw); // smoothstep
+        const alt = sAlt * Math.pow(tAlt / sAlt, e); // monotonic descent, never zooms back out
+        const lat = sLat + (tLat - sLat) * e;
+        const lon = sLon + (tLon - sLon) * e;
+        const pitch = sPitch + (tPitch - sPitch) * Math.pow(e, 1.3);
+
+        openSpace.executeLuaScript(`
+          local p = openspace.navigation.localPositionFromGeo('Mars', ${lat}, ${lon}, ${alt})
+          if p then
+            local norm = math.sqrt(p[1]*p[1] + p[2]*p[2] + p[3]*p[3])
+            if norm > 0 then
+              local rx, ry, rz = p[1]/norm, p[2]/norm, p[3]/norm
+              local nx, ny, nz = -rz*rx, -rz*ry, 1.0 - rz*rz
+              local nnorm = math.sqrt(nx*nx + ny*ny + nz*nz)
+              if nnorm > 1e-6 then
+                nx, ny, nz = nx/nnorm, ny/nnorm, nz/nnorm
+                local ex, ey, ez = ny*rz - nz*ry, nz*rx - nx*rz, nx*ry - ny*rx
+                local h = ${tHeading} * math.pi / 180.0
+                local ux = nx * math.cos(h) + ex * math.sin(h)
+                local uy = ny * math.cos(h) + ey * math.sin(h)
+                local uz = nz * math.cos(h) + ez * math.sin(h)
+                openspace.navigation.setNavigationState({
+                  Anchor = "Mars",
+                  Position = p,
+                  Up = { ux, uy, uz },
+                  Pitch = ${pitch},
+                  Yaw = 0.0
+                })
+              end
+            end
+          end
+        `);
+
+        if (raw >= 1.0) {
+          state.isSideViewActive = true;
+          state.sideViewSiteKey = "mars_gale";
+          showWalkHintToast();
+          resolve(true);
+        } else {
+          requestAnimationFrame(step);
+        }
+      };
+
+      requestAnimationFrame(step);
+    });
+  }
+
+  async function runPlanetariumShow() {
+    if (state.tourActive) {
+      stopTour();
+    }
+    state.sideViewToken = (state.sideViewToken || 0) + 1;
+    if (state.sideViewTimer) {
+      clearTimeout(state.sideViewTimer);
+      state.sideViewTimer = null;
+    }
+
+    state.planetariumShowActive = true;
+    state.planetariumShowToken = (state.planetariumShowToken || 0) + 1;
+    const myToken = state.planetariumShowToken;
+
+    if (btnPlanetariumShow) {
+      btnPlanetariumShow.classList.add("active");
+      btnPlanetariumShow.setAttribute("aria-pressed", "true");
+    }
+    if (labelPlanetariumShow) {
+      labelPlanetariumShow.innerText = "⏹ Stop Planetarium Show";
+    }
+    updatePlanetariumStatus("Starting...");
+
+    try {
+      clearTourOverlayQuietly();
+      dismissHUD();
+      selectSite("mars_gale", false);
+
+      // Step 0: Only frame Mars globally if currently not on Mars or zoomed too close
+      let needsMarsFrame = false;
+      let isOnMars = false;
+      try {
+        const pose = await openSpace.executeLuaScript(`
+          local st = openspace.navigation.getNavigationState()
+          local d = openspace.navigation.distanceToFocus()
+          return { anchor = st and st.Anchor or "", dist = d or 0 }
+        `, true);
+        const p = pose && (pose["1"] || pose[1]);
+        if (p) {
+          isOnMars = (p.anchor === "Mars");
+          if (!isOnMars || p.dist < 5500000) {
+            needsMarsFrame = true;
+          }
+        }
+      } catch (e) {
+        needsMarsFrame = true;
+      }
+
+      if (!state.planetariumShowActive || state.planetariumShowToken !== myToken) return;
+
+      if (needsMarsFrame) {
+        updatePlanetariumStatus("Framing Mars...");
+        if (!isOnMars) {
+          openSpace.executeLuaScript(`
+            if openspace.navigation and openspace.navigation.setFocus then
+              openspace.navigation.setFocus('Mars')
+            end
+            if openspace.navigation and openspace.navigation.jumpToGeo then
+              openspace.navigation.jumpToGeo('Mars', -4.5895, 137.4417, 6500000.0, 0.35)
+            else
+              openspace.navigation.flyToGeo('Mars', -4.5895, 137.4417, 6500000.0, 0.0)
+            end
+          `);
+          const ok = await planetariumWait(700, myToken, "Framing Mars");
+          if (!ok) return;
+        } else {
+          openSpace.executeLuaScript(`
+            openspace.navigation.flyToGeo('Mars', -4.5895, 137.4417, 6500000.0, 2.0)
+          `);
+          const arrived = await waitForCameraArrival(myToken, 4500);
+          if (!arrived) return;
+        }
+      }
+
+      // Step 1: Put Mars in idle mode for 10 seconds
+      openSpace.executeLuaScript(`
+        if openspace.hasProperty("NavigationHandler.OrbitalNavigator.FollowAnchorNodeRotation") then
+          openspace.setPropertyValueSingle("NavigationHandler.OrbitalNavigator.FollowAnchorNodeRotation", true)
+        end
+        if openspace.hasProperty("NavigationHandler.OrbitalNavigator.DisableRoll") then
+          openspace.setPropertyValueSingle("NavigationHandler.OrbitalNavigator.DisableRoll", false)
+        end
+        if openspace.hasProperty("Scene.Mars.Renderable.Layers.ColorLayers.Mars_Texture.Enabled") then
+          openspace.setPropertyValueSingle("Scene.Mars.Renderable.Layers.ColorLayers.Mars_Texture.Enabled", true)
+        end
+        if openspace.hasProperty("Scene.Mars.Renderable.Layers.ColorLayers.Mars_Texture.Opacity") then
+          openspace.setPropertyValueSingle("Scene.Mars.Renderable.Layers.ColorLayers.Mars_Texture.Opacity", 1.0)
+        end
+        if openspace.hasProperty("Scene.Mars.Renderable.Layers.ColorLayers.Mars_Texture.Settings.Opacity") then
+          openspace.setPropertyValueSingle("Scene.Mars.Renderable.Layers.ColorLayers.Mars_Texture.Settings.Opacity", 1.0)
+        end
+        if openspace.hasProperty("NavigationHandler.OrbitalNavigator.IdleMotion.Apply") then
+          openspace.setPropertyValueSingle("NavigationHandler.OrbitalNavigator.IdleMotion.Apply", true)
+        end
+      `);
+      if (!(await planetariumWait(10000, myToken, "Mars Idle"))) return;
+
+      // Steps 2–6: Add all 5 Mars overlays in sequence (10s each) WITHOUT rezooming/reorienting, keeping Idle Mode ON
+      const allMarsLayers = SCIENCE_CATEGORIES.map((c) => c.overlayLayerMars).filter(Boolean);
+      for (let idx = 0; idx < SCIENCE_CATEGORIES.length; idx++) {
+        if (!state.planetariumShowActive || state.planetariumShowToken !== myToken) return;
+        const cat = SCIENCE_CATEGORIES[idx];
+        const layerName = cat.overlayLayerMars;
+        if (!layerName) continue;
+
+        const keyTexture = `overlay_key_mars_${cat.key}.png`;
+        const disableOthersLua = allMarsLayers
+          .filter((l) => l !== layerName)
+          .map((l) => `if openspace.hasProperty("Scene.Mars.Renderable.Layers.ColorLayers.${l}.Enabled") then openspace.setPropertyValueSingle("Scene.Mars.Renderable.Layers.ColorLayers.${l}.Enabled", false) end`)
+          .join("\n        ");
+
+        openSpace.executeLuaScript(`
+          ${disableOthersLua}
+          if openspace.hasProperty("Scene.Mars.Renderable.Layers.ColorLayers.Mars_Texture.Enabled") then
+            openspace.setPropertyValueSingle("Scene.Mars.Renderable.Layers.ColorLayers.Mars_Texture.Enabled", false)
+          end
+          if openspace.hasProperty("Scene.Mars.Renderable.Layers.ColorLayers.Mars_Texture.Opacity") then
+            openspace.setPropertyValueSingle("Scene.Mars.Renderable.Layers.ColorLayers.Mars_Texture.Opacity", 0.0)
+          end
+          if openspace.hasProperty("Scene.Mars.Renderable.Layers.ColorLayers.Mars_Texture.Settings.Opacity") then
+            openspace.setPropertyValueSingle("Scene.Mars.Renderable.Layers.ColorLayers.Mars_Texture.Settings.Opacity", 0.0)
+          end
+          if openspace.hasProperty("Scene.Mars.Renderable.Layers.ColorLayers.${layerName}.Enabled") then
+            openspace.setPropertyValueSingle("Scene.Mars.Renderable.Layers.ColorLayers.${layerName}.Enabled", true)
+          end
+          if openspace.hasProperty("Scene.Mars.Renderable.Layers.ColorLayers.${layerName}.Opacity") then
+            openspace.setPropertyValueSingle("Scene.Mars.Renderable.Layers.ColorLayers.${layerName}.Opacity", 0.88)
+          end
+          if openspace.hasProperty("Scene.Mars.Renderable.Layers.ColorLayers.${layerName}.Settings.Opacity") then
+            openspace.setPropertyValueSingle("Scene.Mars.Renderable.Layers.ColorLayers.${layerName}.Settings.Opacity", 0.88)
+          end
+          if openspace.hasProperty("ScreenSpace.OverlayLegendHUD.Enabled") then
+            openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.CartesianPosition", { -1.13, 0.55, -2.0 })
+            openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.Scale", 0.44)
+            openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.Rotation", { 0.0, 0.0, 0.0 })
+            openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.FaceCamera", false)
+            openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.Opacity", 1.0)
+            openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.TexturePath", openspace.absPath("\${ASSETS}/mars_earth_analogs/textures/${keyTexture}"))
+            openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.Enabled", true)
+          end
+          if openspace.hasProperty("NavigationHandler.OrbitalNavigator.IdleMotion.Apply") then
+            openspace.setPropertyValueSingle("NavigationHandler.OrbitalNavigator.IdleMotion.Apply", true)
+          end
+        `);
+
+        state.activeOverlay = layerName;
+        renderScienceAccordion();
+
+        if (!(await planetariumWait(10000, myToken, `Overlay ${idx + 1}/5`))) return;
+      }
+
+      // Step 7: Clear overlays, exit idle mode, zoom into Gale Crater to see whole crater (stay 5 seconds)
+      updatePlanetariumStatus("Zooming to Gale Crater...");
+      const galeTarget = SITE_CAMERA_TARGETS.mars_gale;
+      openSpace.executeLuaScript(`
+        local marsLayers = { "TeamData_Mars_Temperature", "TeamData_Mars_Wind", "TeamData_Mars_Moisture", "TeamData_Mars_Solar", "TeamData_Mars_Biology" }
+        for _, name in ipairs(marsLayers) do
+          local p = "Scene.Mars.Renderable.Layers.ColorLayers." .. name .. ".Enabled"
+          if openspace.hasProperty(p) then openspace.setPropertyValueSingle(p, false) end
+        end
+        if openspace.hasProperty("ScreenSpace.OverlayLegendHUD.Enabled") then
+          openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.Enabled", false)
+        end
+        if openspace.hasProperty("Scene.Mars.Renderable.Layers.ColorLayers.Mars_Texture.Enabled") then
+          openspace.setPropertyValueSingle("Scene.Mars.Renderable.Layers.ColorLayers.Mars_Texture.Enabled", true)
+        end
+        if openspace.hasProperty("Scene.Mars.Renderable.Layers.ColorLayers.Mars_Texture.Opacity") then
+          openspace.setPropertyValueSingle("Scene.Mars.Renderable.Layers.ColorLayers.Mars_Texture.Opacity", 1.0)
+        end
+        if openspace.hasProperty("Scene.Mars.Renderable.Layers.ColorLayers.Mars_Texture.Settings.Opacity") then
+          openspace.setPropertyValueSingle("Scene.Mars.Renderable.Layers.ColorLayers.Mars_Texture.Settings.Opacity", 1.0)
+        end
+        if openspace.hasProperty("NavigationHandler.OrbitalNavigator.IdleMotion.Apply") then
+          openspace.setPropertyValueSingle("NavigationHandler.OrbitalNavigator.IdleMotion.Apply", false)
+        end
+        if openspace.hasProperty("NavigationHandler.OrbitalNavigator.DisableRoll") then
+          openspace.setPropertyValueSingle("NavigationHandler.OrbitalNavigator.DisableRoll", false)
+        end
+        openspace.navigation.flyToGeo('Mars', ${galeTarget.lat}, ${galeTarget.lon}, ${galeTarget.alt}, 3.0)
+      `);
+      state.activeOverlay = null;
+      renderScienceAccordion();
+
+      if (!(await waitForCameraArrival(myToken, 5000))) return;
+      if (!(await planetariumWait(5000, myToken, "Gale Crater"))) return;
+
+      // Step 8: Orient directly FROM Gale Crater into Side View (no zoom out to full planet!)
+      updatePlanetariumStatus("Entering Side View...");
+      const glided = await glideGaleToSideView(myToken, 2800);
+      if (!glided) return;
+
+      if (state.planetariumShowActive && state.planetariumShowToken === myToken) {
+        stopPlanetariumShow(true);
+      }
+    } catch (err) {
+      console.error("Planetarium Show error:", err);
+      stopPlanetariumShow(false);
+    }
+  }
+
+  if (btnPlanetariumShow) {
+    btnPlanetariumShow.addEventListener("click", () => {
+      if (state.planetariumShowActive) {
+        stopPlanetariumShow(false);
+      } else {
+        runPlanetariumShow();
+      }
+    });
   }
 
   if (btnTourPlay) {
