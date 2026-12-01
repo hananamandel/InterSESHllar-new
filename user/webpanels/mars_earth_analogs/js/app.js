@@ -83,8 +83,8 @@ document.addEventListener("DOMContentLoaded", () => {
     lut: {
       camLat: 30.5207,
       camLon: 58.7983,
-      camAlt: 348.2,     // 348 m over Lut Desert plain facing Kalut/mountain ridge
-      pitch: 1.46,       // Tangent to surface looking across desert floor to ridges
+      camAlt: 1400.0,    // 1.40 km over Lut Desert plain (kilometer-scale safety clearance above dunes)
+      pitch: 1.42,       // Tangent to surface looking across desert floor to ridges
       yaw: 0.0,          // Level desert horizon
       heading: 72.0      // Facing east-northeast across Lut plain toward striped ridge line
     },
@@ -276,9 +276,9 @@ document.addEventListener("DOMContentLoaded", () => {
               local lift = (dValley > 7.0) and math.min(3200.0, (dValley - 7.0) * 160.0) or 0.0
               return 2700.0 + lift
             elseif lat > 25.0 and lat < 35.0 and lon > 50.0 and lon < 65.0 then
-              -- Lut Desert: Low-altitude desert floor (348.2 m) rising smoothly eastward over yardangs/dunes
+              -- Lut Desert: Kilometer-scale clearance (1.40 km base) rising smoothly eastward over dunes/yardangs
               local eastRamp = math.max(0.0, (lon - 58.7983) * 8500.0)
-              return 348.2 + eastRamp
+              return 1400.0 + eastRamp
             elseif lat < -15.0 and lat > -25.0 and lon < -60.0 and lon > -75.0 then
               -- Salar de Uyuni: Flat salt crust base 5600 m, Volcán Tunupa peak to north (-19.83°N, -67.65°E) rising +3200 m
               local vLat = -19.83
@@ -3797,7 +3797,7 @@ document.addEventListener("DOMContentLoaded", () => {
         {
           siteKey: "lut",
           label: "Lut Desert",
-          speedMps: 280.0,
+          speedMps: 600.0,
           overlayCat: "dynamics",
           moveToFocusMs: 5500,
           postClearIdleMs: 5000,
