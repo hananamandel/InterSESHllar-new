@@ -143,13 +143,15 @@ DEFAULT_ANALOGS = [
     }
 ]
 
+DEFAULT_WEIGHTS = {'thermal': 12.0, 'astrobiology': 35.0, 'dynamics': 20.0, 'moisture': 13.0, 'radiation': 20.0}
+
 def build_rows_data(weights=None):
     if weights is None:
-        weights = {'thermal': 20.0, 'astrobiology': 20.0, 'dynamics': 20.0, 'moisture': 20.0, 'radiation': 20.0}
+        weights = dict(DEFAULT_WEIGHTS)
 
     total_w = sum(weights.values())
     if total_w <= 0:
-        norm_w = {k: 0.2 for k in weights}
+        norm_w = {k: DEFAULT_WEIGHTS[k] / 100.0 for k in weights}
     else:
         norm_w = {k: weights[k] / total_w for k in weights}
 
@@ -306,7 +308,7 @@ def generate_comparison_matrix_card(weights=None, out_filename="hud_comparison_m
     draw.rectangle([20, 20, WIDTH - 20, 115], fill=(14, 22, 44, 255))
     draw.line([20, 115, WIDTH - 20, 115], fill=(56, 189, 248, 255), width=3)
 
-    is_custom = any(abs(v - 0.2) > 0.01 for v in norm_w.values())
+    is_custom = any(abs(norm_w[k] - (DEFAULT_WEIGHTS[k] / 100.0)) > 0.01 for k in DEFAULT_WEIGHTS)
     default_title = "Customized Decision Matrix: Earth to Mars" if is_custom else "Earth to Mars Comparison Matrix"
     title_text = title_override if title_override else default_title
     sub_text = subtitle_override if subtitle_override else "Multi-Criteria Decision Evaluation (Relative to Curiosity Gale Crater Baseline)"
@@ -444,7 +446,7 @@ def generate_comparison_matrix_card(weights=None, out_filename="hud_comparison_m
 
 PRESETS_CONFIG = {
     'balanced': {
-        'weights': {'thermal': 20.0, 'astrobiology': 20.0, 'dynamics': 20.0, 'moisture': 20.0, 'radiation': 20.0},
+        'weights': {'thermal': 12.0, 'astrobiology': 35.0, 'dynamics': 20.0, 'moisture': 13.0, 'radiation': 20.0},
         'title': "Earth to Mars Comparison Matrix",
         'badge': "PLANETARY ANALOG SYNTHESIS",
         'filename': "hud_comparison_matrix_balanced.png"

@@ -221,7 +221,7 @@ Respond ONLY with valid JSON in this exact structure, with no markdown code bloc
   deduceScientificWeights(objectiveText, errorContext) {
     const query = (objectiveText || "").toLowerCase();
     
-    let weights = { thermal: 20, astrobiology: 20, dynamics: 20, moisture: 20, radiation: 20 };
+    let weights = { thermal: 12, astrobiology: 35, dynamics: 20, moisture: 13, radiation: 20 };
     let source = "";
     let reasoning = "";
     let matchedPreset = "balanced";
@@ -259,7 +259,7 @@ Respond ONLY with valid JSON in this exact structure, with no markdown code bloc
     } else {
       matchedPreset = "balanced";
       source = "NASA Planetary Decadal Survey (Origins, Worlds, and Life) & NASA Mars Exploration Program Analysis Group (MEPAG Goals Document)";
-      reasoning = `For the multi-disciplinary planetary objective "${objectiveText}", evaluation weights are distributed to reflect balanced scientific exploration priorities across thermal resilience (20%), surface regolith composition (20%), atmospheric boundary-layer transport (20%), hydrological history (20%), and solar radiation influx (20%).`;
+      reasoning = `For the multi-disciplinary planetary objective "${objectiveText}", evaluation weights prioritize surface regolith chemistry (35%), atmospheric wind dynamics (20%), solar/UV radiation (20%), atmospheric moisture (13%), and thermal resilience (12%).`;
     }
 
     if (errorContext) {

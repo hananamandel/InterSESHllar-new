@@ -66,7 +66,7 @@ window.FALLBACK_DATA = {
       coordinates: { lat: -77.5, lon: 162.0, elevation_m: 1138.8 },
       analog_focus: "Hyper-Arid Polar Cold, Katabatic Gale Winds & Endolithic Habitats",
       climatology: {
-        T2M: -22.45,
+        T2M: -27.08,
         T2M_MAX: -15.10,
         T2M_MIN: -32.80,
         DELTA_T: 28.50,
@@ -87,7 +87,7 @@ window.FALLBACK_DATA = {
       gemini_analysis: {
         summary: "The McMurdo Dry Valleys represent the closest terrestrial cryogenic match to Mars. Its ice-cemented permafrost and cryptendolithic microbial colonies inside porous sandstone provide the benchmark analog for Martian subsurface astrobiology.",
         key_analog_features: [
-          "Sub-zero mean temperatures (-22.5°C) with persistent desiccating katabatic winds",
+          "Sub-zero mean temperatures (-27.08°C) with persistent desiccating katabatic winds",
           "Dry permafrost devoid of liquid ground water resembling Martian high-latitude soils",
           "Beacon sandstone endolithic microhabitats protected from surface radiation"
         ],

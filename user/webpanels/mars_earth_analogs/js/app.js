@@ -36,10 +36,10 @@ document.addEventListener("DOMContentLoaded", () => {
     sideViewSiteKey: null,
     sideViewTimer: null,
     categoryWeights: {
-      thermal: 20,
-      astrobiology: 20,
+      thermal: 12,
+      astrobiology: 35,
       dynamics: 20,
-      moisture: 20,
+      moisture: 13,
       radiation: 20
     }
   };
@@ -1551,15 +1551,15 @@ document.addEventListener("DOMContentLoaded", () => {
   // ----------------------------------------------------
   function getNormalizedCategoryWeights() {
     const raw = state.categoryWeights || {
-      thermal: 20,
-      astrobiology: 20,
+      thermal: 12,
+      astrobiology: 35,
       dynamics: 20,
-      moisture: 20,
+      moisture: 13,
       radiation: 20
     };
     const total = Object.values(raw).reduce((a, b) => a + b, 0);
     if (total <= 0) {
-      return { thermal: 0.2, astrobiology: 0.2, dynamics: 0.2, moisture: 0.2, radiation: 0.2 };
+      return { thermal: 0.12, astrobiology: 0.35, dynamics: 0.20, moisture: 0.13, radiation: 0.20 };
     }
     const norm = {};
     for (const k of Object.keys(raw)) {
@@ -1596,8 +1596,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     if (overallScoreRank) {
       const norm = getNormalizedCategoryWeights();
-      const isCustom = Object.values(norm).some(v => Math.abs(v - 0.2) > 0.01);
-      overallScoreRank.innerText = isCustom ? `${site.name} Analog (Decision Matrix Weighted)` : `${site.name} Analog (Equal Weights)`;
+      const defNorm = { thermal: 0.12, astrobiology: 0.35, dynamics: 0.20, moisture: 0.13, radiation: 0.20 };
+      const isCustom = Object.keys(defNorm).some(k => Math.abs((norm[k] || 0) - defNorm[k]) > 0.01);
+      overallScoreRank.innerText = isCustom ? `${site.name} Analog (Decision Matrix Weighted)` : `${site.name} Analog (Default Weights)`;
     }
   }
 
@@ -4526,7 +4527,7 @@ document.addEventListener("DOMContentLoaded", () => {
   ];
 
   const MISSION_PRESETS = {
-    balanced: { thermal: 20, astrobiology: 20, dynamics: 20, moisture: 20, radiation: 20 },
+    balanced: { thermal: 12, astrobiology: 35, dynamics: 20, moisture: 13, radiation: 20 },
     biosignature: { thermal: 15, astrobiology: 50, dynamics: 5, moisture: 20, radiation: 10 },
     traverse: { thermal: 25, astrobiology: 5, dynamics: 45, moisture: 15, radiation: 10 },
     drone: { thermal: 15, astrobiology: 5, dynamics: 35, moisture: 10, radiation: 35 },
@@ -4706,7 +4707,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     try {
       const result = await geminiService.optimizeMissionWeights(query);
-      const newWeights = result.weights || { thermal: 20, astrobiology: 20, dynamics: 20, moisture: 20, radiation: 20 };
+      const newWeights = result.weights || { thermal: 12, astrobiology: 35, dynamics: 20, moisture: 13, radiation: 20 };
 
       state.categoryWeights = { ...newWeights };
 

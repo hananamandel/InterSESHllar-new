@@ -198,14 +198,14 @@ window.TEAM_DATA = {
       uva_irradiance_w_m2: 13.428,
       uvb_irradiance_w_m2: 0.317
     },
-    // Exact mathematical formula similarity scores
+    // Exact mathematical formula similarity scores (12% T, 35% C, 20% D, 13% M, 20% R)
     category_scores: {
       thermal: 1.5,
       astrobiology: 74.8,
       atmospheric_dynamics: 88.8,
       atmospheric_moisture: 45.5,
       radiation: 0.2,
-      overall: 42.2
+      overall: 50.1
     }
   },
 
@@ -296,14 +296,14 @@ window.TEAM_DATA = {
       uva_irradiance_w_m2: 7.578,
       uvb_irradiance_w_m2: 0.111
     },
-    // Exact mathematical formula similarity scores
+    // Exact mathematical formula similarity scores (12% T, 35% C, 20% D, 13% M, 20% R)
     category_scores: {
       thermal: 33.6,
       astrobiology: 91.5,
       atmospheric_dynamics: 51.6,
       atmospheric_moisture: 93.1,
       radiation: 0.2,
-      overall: 54.0
+      overall: 58.5
     }
   },
 
@@ -394,14 +394,14 @@ window.TEAM_DATA = {
       uva_irradiance_w_m2: 10.264,
       uvb_irradiance_w_m2: 0.196
     },
-    // Exact mathematical formula similarity scores
+    // Exact mathematical formula similarity scores (12% T, 35% C, 20% D, 13% M, 20% R)
     category_scores: {
       thermal: 4.4,
       astrobiology: 0.2,
       atmospheric_dynamics: 63.9,
       atmospheric_moisture: 39.4,
       radiation: 0.2,
-      overall: 21.6
+      overall: 18.5
     }
   },
 
@@ -492,14 +492,14 @@ window.TEAM_DATA = {
       uva_irradiance_w_m2: 14.916,
       uvb_irradiance_w_m2: 0.463
     },
-    // Exact mathematical formula similarity scores
+    // Exact mathematical formula similarity scores (12% T, 35% C, 20% D, 13% M, 20% R)
     category_scores: {
       thermal: 5.6,
       astrobiology: 6.6,
       atmospheric_dynamics: 88.8,
       atmospheric_moisture: 43.7,
       radiation: 0.3,
-      overall: 29.0
+      overall: 26.5
     }
   }
 };
