@@ -2992,6 +2992,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const CALLOUT_DOT_RAE = { r: 2.00, az: 0.0, el: -0.24 };
 
   const SITE_GALLERY_SEQUENCE = {
+    mars_gale: [
+      { file: "mars_1_buttes.png", w: 1024, h: 560, slot: "SiteGalleryHUD1", lineSlot: "SiteCalloutLine1", startMs: 1200, endMs: 9000, r: 2.0, az: 0.38, el: 0.16, scale: 0.40 },
+      { file: "mars_2_hydrocarbons.png", w: 1024, h: 576, slot: "SiteGalleryHUD2", lineSlot: "SiteCalloutLine2", startMs: 8000, endMs: 16000, r: 2.0, az: -0.38, el: 0.16, scale: 0.40 },
+      { file: "mars_3_drill.png", w: 1024, h: 698, slot: "SiteGalleryHUD3", lineSlot: "SiteCalloutLine3", startMs: 15000, endMs: 23000, r: 2.0, az: 0.44, el: 0.02, scale: 0.38 },
+      { file: "mars_4_strata.png", w: 1024, h: 1024, slot: "SiteGalleryHUD4", lineSlot: "SiteCalloutLine4", startMs: 22000, endMs: 29400, r: 2.0, az: -0.44, el: 0.02, scale: 0.28 }
+    ],
     aralkum: [
       { file: "aralkum_1_aerial.png", w: 1280, h: 1208, slot: "SiteGalleryHUD1", lineSlot: "SiteCalloutLine1", startMs: 1500, endMs: 10000, r: 2.0, az: 0.38, el: 0.16, scale: 0.38 },
       { file: "aralkum_2_ships.png", w: 1024, h: 683, slot: "SiteGalleryHUD2", lineSlot: "SiteCalloutLine2", startMs: 9000, endMs: 17500, r: 2.0, az: -0.38, el: 0.16, scale: 0.40 },
@@ -3240,13 +3246,14 @@ document.addEventListener("DOMContentLoaded", () => {
     const rFinal = item.r || 2.0;
     const lineGeom = computeCalloutLineGeometry(item, dotRae);
     const modeTag = (preset && preset.mode === "dome") ? "dome" : "pc";
+    const dotFile = rawItem.dotFile || (rawItem.siteKey === "mars_gale" ? "site_callout_dot_mars.png" : "site_callout_dot.png");
     const lineFile = (rawItem.siteKey !== undefined && rawItem.siteIdx !== undefined)
       ? `line_${modeTag}_${rawItem.siteKey}_${rawItem.siteIdx}.png`
       : "site_callout_line.png";
 
     openSpace.executeLuaScript(`
       if openspace.hasProperty("ScreenSpace.SiteCalloutDot.Enabled") then
-        openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.TexturePath", openspace.absPath("\${ASSETS}/mars_earth_analogs/textures/sites/site_callout_dot.png"))
+        openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.TexturePath", openspace.absPath("\${ASSETS}/mars_earth_analogs/textures/sites/${dotFile}"))
         openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.UseRadiusAzimuthElevation", true)
         openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.UsePerspectiveProjection", true)
         openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.FaceCamera", true)
@@ -4312,7 +4319,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!(await glideToSideView("Mars", galeCfg, myToken, "mars_gale", 6500, "Entering Gale Side View"))) return;
 
       // 4) Walk forward in Gale Side View at fast pace keeping orientation fixed (30s)
-      if (!(await walkInSideView("Mars", 30000, myToken, { ...galeCfg, speedMps: 1200.0 * preset.walkSpeedFactor, label: "Gale Crater Walk" }))) return;
+      if (!(await walkInSideView("Mars", 30000, myToken, { ...galeCfg, speedMps: 1200.0 * preset.walkSpeedFactor, gallerySiteKey: "mars_gale", label: "Gale Crater Walk" }))) return;
 
       // 5) Gracefully zoom out of Side View to Mars Idle view (5s glide + 10s Idle)
       if (!(await zoomOutFromSideViewToIdle("Mars", -4.5895, 137.4417, preset.marsGlobeAlt, 10000, myToken, "Mars Idle", null, 10000, 5000))) return;
