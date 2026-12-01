@@ -1108,6 +1108,24 @@ body {
   color: #fecaca;
 }
 
+.btn-planetarium-show-dome {
+  margin-top: 6px;
+  background: linear-gradient(135deg, rgba(17, 24, 39, 0.94), rgba(14, 165, 233, 0.20));
+  border-color: rgba(56, 189, 248, 0.55);
+  box-shadow: 0 2px 8px rgba(14, 165, 233, 0.2);
+}
+
+.btn-planetarium-show-dome:hover {
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(14, 165, 233, 0.30));
+  border-color: #38bdf8;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.42);
+}
+
+.btn-planetarium-show-dome .planetarium-status-badge {
+  border-color: rgba(56, 189, 248, 0.45);
+  color: #bae6fd;
+}
+
 .drawer-panel {
   display: flex;
   flex-direction: column;

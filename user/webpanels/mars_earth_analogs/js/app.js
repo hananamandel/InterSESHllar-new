@@ -169,6 +169,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const btnPlanetariumShow = document.getElementById("btn-planetarium-show");
   const labelPlanetariumShow = document.getElementById("label-planetarium-show");
   const badgePlanetariumStatus = document.getElementById("planetarium-status-badge");
+  const btnPlanetariumShowDome = document.getElementById("btn-planetarium-show-dome");
+  const labelPlanetariumShowDome = document.getElementById("label-planetarium-show-dome");
+  const badgePlanetariumDomeStatus = document.getElementById("planetarium-dome-status-badge");
 
   // DOM Elements - Modal: View All Data
   const btnOpenAllData = document.getElementById("btn-open-all-data");
@@ -2882,12 +2885,57 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // ----------------------------------------------------
-  // Planetarium Show Mode (Automated Dome Presentation)
+  // Planetarium Show Mode (PC & 180° Dome Presets)
   // Full Mars + 4 Earth Analogs + Mars Finale sequence
   // ----------------------------------------------------
-  function updatePlanetariumStatus(text) {
-    if (badgePlanetariumStatus) {
-      badgePlanetariumStatus.innerText = text;
+  const PLANETARIUM_PRESETS = {
+    pc: {
+      mode: "pc",
+      marsGlobeAlt: 6500000.0,
+      earthGlobeAlt: 11500000.0,
+      focusAltScale: 1.0,
+      sidePitchOffset: 0.0,
+      walkSpeedFactor: 1.0,
+      idleSpeedFactor: 1.0,
+      idleDampenSec: 0.8,
+      labelOrientation: "Camera View Direction",
+      dotRae: { r: 2.00, az: 0.0, el: -0.24, startScale: 0.05, pulseScale: 0.10, settleScale: 0.075 },
+      legendHud: { useRae: false, cartesian: "{ -1.13, 0.55, -2.0 }", scale: 0.44, faceCamera: false },
+      galleryScaleMult: 1.0,
+      gallerySlotOverrides: null
+    },
+    dome: {
+      mode: "dome",
+      marsGlobeAlt: 7800000.0,      // +20% distance frames globe cleanly inside 180° fisheye dome
+      earthGlobeAlt: 13800000.0,
+      focusAltScale: 1.25,          // Wider crater/basin view within forward dome sweet spot
+      sidePitchOffset: -0.14,       // Gently lifts terrain horizon into reclined dome theater sightline
+      walkSpeedFactor: 0.72,        // Comfortable dome-speed glide reducing peripheral vection
+      idleSpeedFactor: 0.45,        // Slow, majestic dome globe rotation per OpenSpace guidelines
+      idleDampenSec: 1.5,
+      labelOrientation: "Camera Position Normal", // OpenSpace doc: optimal for dome theaters
+      dotRae: { r: 1.90, az: 0.0, el: -0.06, startScale: 0.06, pulseScale: 0.12, settleScale: 0.09 },
+      legendHud: { useRae: true, rae: "{ 1.85, -0.52, 0.38 }", scale: 0.50, faceCamera: true },
+      galleryScaleMult: 1.28,
+      gallerySlotOverrides: {
+        SiteGalleryHUD1: { r: 1.80, az: 0.58, el: 0.34 },
+        SiteGalleryHUD2: { r: 1.80, az: -0.58, el: 0.34 },
+        SiteGalleryHUD3: { r: 1.80, az: 0.76, el: 0.14 },
+        SiteGalleryHUD4: { r: 1.80, az: -0.76, el: 0.14 }
+      },
+      lutOverride: { r: 1.80, az: 0.54, el: 0.30 }
+    }
+  };
+
+  function getActivePlanetariumPreset() {
+    return PLANETARIUM_PRESETS[state.planetariumShowMode === "dome" ? "dome" : "pc"];
+  }
+
+  function updatePlanetariumStatus(text, mode = state.planetariumShowMode || "pc") {
+    if (mode === "dome") {
+      if (badgePlanetariumDomeStatus) badgePlanetariumDomeStatus.innerText = text;
+    } else {
+      if (badgePlanetariumStatus) badgePlanetariumStatus.innerText = text;
     }
   }
 
@@ -2895,6 +2943,29 @@ document.addEventListener("DOMContentLoaded", () => {
     openSpace.executeLuaScript(`
       if openspace.hasProperty("Modules.CefWebGui.Visible") then
         openspace.setPropertyValueSingle("Modules.CefWebGui.Visible", ${visible ? "true" : "false"})
+      end
+    `);
+  }
+
+  function applyPlanetariumEnvironment(preset) {
+    openSpace.executeLuaScript(`
+      if openspace.hasProperty("NavigationHandler.OrbitalNavigator.IdleMotion.SpeedFactor") then
+        openspace.setPropertyValueSingle("NavigationHandler.OrbitalNavigator.IdleMotion.SpeedFactor", ${preset.idleSpeedFactor})
+      end
+      if openspace.hasProperty("NavigationHandler.OrbitalNavigator.IdleMotion.DampenInterpolationTime") then
+        openspace.setPropertyValueSingle("NavigationHandler.OrbitalNavigator.IdleMotion.DampenInterpolationTime", ${preset.idleDampenSec})
+      end
+      local labelNodes = {
+        "Scene.MarsGaleCraterLabel.Renderable.OrientationOption",
+        "Scene.EarthLabelAralkum.Renderable.OrientationOption",
+        "Scene.EarthLabelMcMurdo.Renderable.OrientationOption",
+        "Scene.EarthLabelLut.Renderable.OrientationOption",
+        "Scene.EarthLabelUyuni.Renderable.OrientationOption"
+      }
+      for _, prop in ipairs(labelNodes) do
+        if openspace.hasProperty(prop) then
+          openspace.setPropertyValueSingle(prop, "${preset.labelOrientation}")
+        end
       end
     `);
   }
@@ -2915,7 +2986,7 @@ document.addEventListener("DOMContentLoaded", () => {
       { file: "mcmurdo_3_microbiology.png", w: 717, h: 473, slot: "SiteGalleryHUD3", lineSlot: "SiteCalloutLine3", startMs: 22500, endMs: 34000, r: 2.0, az: 0.44, el: -0.04, scale: 0.40 }
     ],
     lut: [
-      { file: "lut_1_kaluts.png", w: 1023, h: 642, slot: "SiteGalleryHUD1", lineSlot: "SiteCalloutLine1", startMs: 4500, endMs: 30500, r: 2.0, az: 0.38, el: 0.15, scale: 0.44 }
+      { file: "lut_1_kaluts.png", w: 1023, h: 642, slot: "SiteGalleryHUD1", lineSlot: "SiteCalloutLine1", startMs: 4500, endMs: 30500, r: 2.0, az: 0.38, el: 0.15, scale: 0.44, isHeroLut: true }
     ],
     uyuni: [
       { file: "uyuni_1_aerial.png", w: 1280, h: 719, slot: "SiteGalleryHUD1", lineSlot: "SiteCalloutLine1", startMs: 1500, endMs: 10500, r: 2.0, az: -0.38, el: 0.16, scale: 0.40 },
@@ -2924,6 +2995,25 @@ document.addEventListener("DOMContentLoaded", () => {
       { file: "uyuni_4_brine.png", w: 1280, h: 854, slot: "SiteGalleryHUD4", lineSlot: "SiteCalloutLine4", startMs: 25500, endMs: 34200, r: 2.0, az: 0.44, el: -0.04, scale: 0.40 }
     ]
   };
+
+  function resolveGalleryItemForPreset(item, preset) {
+    if (!preset || preset.mode !== "dome") return item;
+    let override = preset.gallerySlotOverrides && preset.gallerySlotOverrides[item.slot];
+    if (item.isHeroLut && preset.lutOverride) {
+      override = preset.lutOverride;
+    } else if (override && item.az !== undefined) {
+      // Preserve Uyuni's mirrored left/right visual pattern across dome slots
+      const signAz = item.az >= 0 ? 1 : -1;
+      override = { r: override.r, az: Math.abs(override.az) * signAz, el: override.el };
+    }
+    return {
+      ...item,
+      r: override ? override.r : item.r,
+      az: override ? override.az : item.az,
+      el: override ? override.el : item.el,
+      scale: item.scale * (preset.galleryScaleMult || 1.0)
+    };
+  }
 
   function sphericalToCart(r, az, el) {
     return {
@@ -2953,8 +3043,8 @@ document.addEventListener("DOMContentLoaded", () => {
     return { right, up };
   }
 
-  function computeCalloutLineGeometry(item) {
-    const dot = sphericalToCart(CALLOUT_DOT_RAE.r, CALLOUT_DOT_RAE.az, CALLOUT_DOT_RAE.el);
+  function computeCalloutLineGeometry(item, dotRae = CALLOUT_DOT_RAE) {
+    const dot = sphericalToCart(dotRae.r, dotRae.az, dotRae.el);
     const rImg = item.r || 2.0;
     const center = sphericalToCart(rImg, item.az, item.el);
     const { right, up } = faceBasisAt(center);
@@ -3112,12 +3202,14 @@ document.addEventListener("DOMContentLoaded", () => {
     `);
   }
 
-  function triggerGalleryImageEmerge(item) {
+  function triggerGalleryImageEmerge(rawItem, preset = getActivePlanetariumPreset()) {
+    const item = resolveGalleryItemForPreset(rawItem, preset);
+    const dotRae = (preset && preset.dotRae) ? preset.dotRae : CALLOUT_DOT_RAE;
     const id = item.slot;
     const prefix = `ScreenSpace.${id}`;
     const linePrefix = `ScreenSpace.${item.lineSlot}`;
     const rFinal = item.r || 2.0;
-    const lineGeom = computeCalloutLineGeometry(item);
+    const lineGeom = computeCalloutLineGeometry(item, dotRae);
 
     openSpace.executeLuaScript(`
       if openspace.hasProperty("ScreenSpace.SiteCalloutDot.Enabled") then
@@ -3125,12 +3217,12 @@ document.addEventListener("DOMContentLoaded", () => {
         openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.UseRadiusAzimuthElevation", true)
         openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.UsePerspectiveProjection", true)
         openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.FaceCamera", true)
-        openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.RadiusAzimuthElevation", { ${CALLOUT_DOT_RAE.r}, ${CALLOUT_DOT_RAE.az}, ${CALLOUT_DOT_RAE.el} })
-        openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.Scale", 0.05)
+        openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.RadiusAzimuthElevation", { ${dotRae.r}, ${dotRae.az}, ${dotRae.el} })
+        openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.Scale", ${dotRae.startScale || 0.05})
         openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.Opacity", 0.95)
         openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.Fade", 1.0)
         openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.Enabled", true)
-        openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.Scale", 0.10, 0.45, "QuadraticEaseOut")
+        openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.Scale", ${dotRae.pulseScale || 0.10}, 0.45, "QuadraticEaseOut")
       end
       if openspace.hasProperty("${linePrefix}.Enabled") then
         openspace.setPropertyValueSingle("${linePrefix}.TexturePath", openspace.absPath("\${ASSETS}/mars_earth_analogs/textures/sites/site_callout_line.png"))
@@ -3140,7 +3232,7 @@ document.addEventListener("DOMContentLoaded", () => {
         openspace.setPropertyValueSingle("${linePrefix}.RenderDuringBlackout", false)
         openspace.setPropertyValueSingle("${linePrefix}.Fade", 1.0)
         openspace.setPropertyValueSingle("${linePrefix}.Rotation", { 0.0, 0.0, ${lineGeom.rollRad} })
-        openspace.setPropertyValueSingle("${linePrefix}.RadiusAzimuthElevation", { 2.015, ${CALLOUT_DOT_RAE.az}, ${CALLOUT_DOT_RAE.el} })
+        openspace.setPropertyValueSingle("${linePrefix}.RadiusAzimuthElevation", { ${dotRae.r + 0.015}, ${dotRae.az}, ${dotRae.el} })
         openspace.setPropertyValueSingle("${linePrefix}.Scale", 0.005)
         openspace.setPropertyValueSingle("${linePrefix}.Opacity", 0.0)
         openspace.setPropertyValueSingle("${linePrefix}.Enabled", true)
@@ -3152,7 +3244,7 @@ document.addEventListener("DOMContentLoaded", () => {
         openspace.setPropertyValueSingle("${prefix}.FaceCamera", true)
         openspace.setPropertyValueSingle("${prefix}.RenderDuringBlackout", false)
         openspace.setPropertyValueSingle("${prefix}.Fade", 1.0)
-        openspace.setPropertyValueSingle("${prefix}.RadiusAzimuthElevation", { ${CALLOUT_DOT_RAE.r}, ${CALLOUT_DOT_RAE.az}, ${CALLOUT_DOT_RAE.el} })
+        openspace.setPropertyValueSingle("${prefix}.RadiusAzimuthElevation", { ${dotRae.r}, ${dotRae.az}, ${dotRae.el} })
         openspace.setPropertyValueSingle("${prefix}.Scale", 0.04)
         openspace.setPropertyValueSingle("${prefix}.Opacity", 0.0)
         openspace.setPropertyValueSingle("${prefix}.Enabled", true)
@@ -3173,26 +3265,27 @@ document.addEventListener("DOMContentLoaded", () => {
           openspace.setPropertyValueSingle("${prefix}.Opacity", 1.0, 0.95, "QuadraticEaseOut")
         end
         if openspace.hasProperty("ScreenSpace.SiteCalloutDot.Enabled") then
-          openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.Scale", 0.075, 0.6, "QuadraticEaseOut")
+          openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.Scale", ${dotRae.settleScale || 0.075}, 0.6, "QuadraticEaseOut")
         end
       `);
     }, 90);
   }
 
-  function triggerGalleryImageRetract(item, token) {
-    const id = item.slot;
+  function triggerGalleryImageRetract(rawItem, token, preset = getActivePlanetariumPreset()) {
+    const dotRae = (preset && preset.dotRae) ? preset.dotRae : CALLOUT_DOT_RAE;
+    const id = rawItem.slot;
     const prefix = `ScreenSpace.${id}`;
-    const linePrefix = `ScreenSpace.${item.lineSlot}`;
+    const linePrefix = `ScreenSpace.${rawItem.lineSlot}`;
     openSpace.executeLuaScript(`
       if openspace.hasProperty("${linePrefix}.Enabled") then
         openspace.setPropertyValueSingle("${linePrefix}.Opacity", 0.0, 0.9, "QuadraticEaseOut")
         openspace.setPropertyValueSingle("${linePrefix}.Scale", 0.005, 0.9, "QuadraticEaseOut")
-        openspace.setPropertyValueSingle("${linePrefix}.RadiusAzimuthElevation", { 2.015, ${CALLOUT_DOT_RAE.az}, ${CALLOUT_DOT_RAE.el} }, 0.9, "QuadraticEaseOut")
+        openspace.setPropertyValueSingle("${linePrefix}.RadiusAzimuthElevation", { ${dotRae.r + 0.015}, ${dotRae.az}, ${dotRae.el} }, 0.9, "QuadraticEaseOut")
       end
       if openspace.hasProperty("${prefix}.Enabled") then
         openspace.setPropertyValueSingle("${prefix}.Opacity", 0.0, 0.9, "QuadraticEaseOut")
         openspace.setPropertyValueSingle("${prefix}.Scale", 0.06, 0.9, "QuadraticEaseOut")
-        openspace.setPropertyValueSingle("${prefix}.RadiusAzimuthElevation", { ${CALLOUT_DOT_RAE.r}, ${CALLOUT_DOT_RAE.az}, ${CALLOUT_DOT_RAE.el} }, 0.9, "QuadraticEaseOut")
+        openspace.setPropertyValueSingle("${prefix}.RadiusAzimuthElevation", { ${dotRae.r}, ${dotRae.az}, ${dotRae.el} }, 0.9, "QuadraticEaseOut")
       end
     `);
 
@@ -3210,24 +3303,45 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function stopPlanetariumShow(completed = false) {
+    const activeMode = state.planetariumShowMode || "pc";
     state.planetariumShowActive = false;
     state.planetariumShowToken = (state.planetariumShowToken || 0) + 1;
 
     setCefGuiVisible(true);
     clearSiteGalleryHUDs();
+    applyPlanetariumEnvironment(PLANETARIUM_PRESETS.pc);
 
     if (btnPlanetariumShow) {
       btnPlanetariumShow.classList.remove("active");
       btnPlanetariumShow.setAttribute("aria-pressed", "false");
     }
-    if (labelPlanetariumShow) {
-      labelPlanetariumShow.innerText = "Planetarium Show";
+    if (btnPlanetariumShowDome) {
+      btnPlanetariumShowDome.classList.remove("active");
+      btnPlanetariumShowDome.setAttribute("aria-pressed", "false");
     }
-    updatePlanetariumStatus(completed ? "Complete" : "Ready");
+    if (labelPlanetariumShow) {
+      labelPlanetariumShow.innerText = "Planetarium Show (PC)";
+    }
+    if (labelPlanetariumShowDome) {
+      labelPlanetariumShowDome.innerText = "Planetarium Show (Dome)";
+    }
+    if (completed) {
+      updatePlanetariumStatus("Complete", activeMode);
+      updatePlanetariumStatus("Ready", activeMode === "dome" ? "pc" : "dome");
+    } else {
+      updatePlanetariumStatus("Ready", "pc");
+      updatePlanetariumStatus("Ready", "dome");
+    }
 
     openSpace.executeLuaScript(`
       if openspace.hasProperty("RenderEngine.GlobalBlackout.Factor") then
         openspace.setPropertyValueSingle("RenderEngine.GlobalBlackout.Factor", 0.0, 0.25)
+      end
+      if openspace.hasProperty("ScreenSpace.OverlayLegendHUD.Enabled") then
+        openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.UseRadiusAzimuthElevation", false)
+        openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.CartesianPosition", { -1.13, 0.55, -2.0 })
+        openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.Scale", 0.44)
+        openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.FaceCamera", false)
       end
     `);
 
@@ -3276,7 +3390,7 @@ document.addEventListener("DOMContentLoaded", () => {
       .join("\n");
   }
 
-  function applyGlobeOverlayInIdle(globe, catKey) {
+  function applyGlobeOverlayInIdle(globe, catKey, preset = getActivePlanetariumPreset()) {
     const cat = SCIENCE_CATEGORIES.find((c) => c.key === catKey);
     if (!cat) return;
 
@@ -3298,6 +3412,21 @@ document.addEventListener("DOMContentLoaded", () => {
         end`
       : "";
 
+    const lh = (preset && preset.legendHud) ? preset.legendHud : PLANETARIUM_PRESETS.pc.legendHud;
+    const legendPlacementLua = lh.useRae
+      ? `
+        openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.UseRadiusAzimuthElevation", true)
+        openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.UsePerspectiveProjection", true)
+        openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.RadiusAzimuthElevation", ${lh.rae})
+        openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.Scale", ${lh.scale})
+        openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.FaceCamera", true)`
+      : `
+        openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.UseRadiusAzimuthElevation", false)
+        openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.CartesianPosition", ${lh.cartesian})
+        openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.Scale", ${lh.scale})
+        openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.Rotation", { 0.0, 0.0, 0.0 })
+        openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.FaceCamera", false)`;
+
     openSpace.executeLuaScript(`
       ${disableOthers}
       ${marsTextureLua}
@@ -3311,10 +3440,7 @@ document.addEventListener("DOMContentLoaded", () => {
         openspace.setPropertyValueSingle("Scene.${globe}.Renderable.Layers.ColorLayers.${layerName}.Settings.Opacity", 0.88)
       end
       if openspace.hasProperty("ScreenSpace.OverlayLegendHUD.Enabled") then
-        openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.CartesianPosition", { -1.13, 0.55, -2.0 })
-        openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.Scale", 0.44)
-        openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.Rotation", { 0.0, 0.0, 0.0 })
-        openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.FaceCamera", false)
+        ${legendPlacementLua}
         openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.Opacity", 1.0)
         openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.TexturePath", openspace.absPath("\${ASSETS}/mars_earth_analogs/textures/${keyTexture}"))
         openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.Enabled", true)
@@ -3820,9 +3946,13 @@ document.addEventListener("DOMContentLoaded", () => {
     return true;
   }
 
-  async function runPlanetariumShow() {
+  async function runPlanetariumShow(mode = "pc") {
+    const preset = PLANETARIUM_PRESETS[mode === "dome" ? "dome" : "pc"];
     if (state.tourActive) {
       stopTour();
+    }
+    if (state.planetariumShowActive) {
+      stopPlanetariumShow(false);
     }
     state.sideViewToken = (state.sideViewToken || 0) + 1;
     if (state.sideViewTimer) {
@@ -3830,24 +3960,39 @@ document.addEventListener("DOMContentLoaded", () => {
       state.sideViewTimer = null;
     }
 
+    state.planetariumShowMode = preset.mode;
     state.planetariumShowActive = true;
     state.planetariumShowToken = (state.planetariumShowToken || 0) + 1;
     const myToken = state.planetariumShowToken;
 
-    if (btnPlanetariumShow) {
-      btnPlanetariumShow.classList.add("active");
-      btnPlanetariumShow.setAttribute("aria-pressed", "true");
+    if (preset.mode === "dome") {
+      if (btnPlanetariumShowDome) {
+        btnPlanetariumShowDome.classList.add("active");
+        btnPlanetariumShowDome.setAttribute("aria-pressed", "true");
+      }
+      if (labelPlanetariumShowDome) {
+        labelPlanetariumShowDome.innerText = "⏹ Stop Show (Dome)";
+      }
+      updatePlanetariumStatus("Starting...", "dome");
+      updatePlanetariumStatus("Ready", "pc");
+    } else {
+      if (btnPlanetariumShow) {
+        btnPlanetariumShow.classList.add("active");
+        btnPlanetariumShow.setAttribute("aria-pressed", "true");
+      }
+      if (labelPlanetariumShow) {
+        labelPlanetariumShow.innerText = "⏹ Stop Show (PC)";
+      }
+      updatePlanetariumStatus("Starting...", "pc");
+      updatePlanetariumStatus("Ready", "dome");
     }
-    if (labelPlanetariumShow) {
-      labelPlanetariumShow.innerText = "⏹ Stop Planetarium Show";
-    }
-    updatePlanetariumStatus("Starting...");
 
     try {
       clearTourOverlayQuietly();
       dismissHUD();
       setCefGuiVisible(false);
       await ensureSiteGalleryRenderables();
+      applyPlanetariumEnvironment(preset);
       selectSite("mars_gale", false);
 
       // 1) Frame Mars globally if needed, then Mars Idle Mode (10s)
@@ -3862,7 +4007,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const p = pose && (pose["1"] || pose[1]);
         if (p) {
           isOnMars = (p.anchor === "Mars");
-          if (!isOnMars || p.dist < 5500000) {
+          if (!isOnMars || p.dist < (preset.marsGlobeAlt * 0.85)) {
             needsMarsFrame = true;
           }
         }
@@ -3875,9 +4020,9 @@ document.addEventListener("DOMContentLoaded", () => {
       clearOverlaysKeepIdle("Mars", false);
       if (needsMarsFrame) {
         if (!isOnMars) {
-          if (!(await flyBetweenPlanets("Mars", -4.5895, 137.4417, 6500000.0, 5.5, myToken, "Flying to Mars"))) return;
+          if (!(await flyBetweenPlanets("Mars", -4.5895, 137.4417, preset.marsGlobeAlt, 5.5, myToken, "Flying to Mars"))) return;
         } else {
-          if (!(await glideOutToGlobeView("Mars", -4.5895, 137.4417, 6500000.0, 3500, myToken, "Framing Mars"))) return;
+          if (!(await glideOutToGlobeView("Mars", -4.5895, 137.4417, preset.marsGlobeAlt, 3500, myToken, "Framing Mars"))) return;
         }
       }
 
@@ -3896,18 +4041,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
       // 2) Glide gracefully into Gale Crater focused view (4.5s) and stay (5s)
       const galeFocus = SITE_CAMERA_TARGETS.mars_gale;
-      if (!(await glideOrbitalGlobeToFocus("Mars", galeFocus.lat, galeFocus.lon, galeFocus.alt, 4500, myToken, "Zooming to Gale Crater"))) return;
+      if (!(await glideOrbitalGlobeToFocus("Mars", galeFocus.lat, galeFocus.lon, galeFocus.alt * preset.focusAltScale, 4500, myToken, "Zooming to Gale Crater"))) return;
       if (!(await planetariumWait(5000, myToken, "Gale Crater"))) return;
 
       // 3) Orient monotonically FROM Gale Crater straight into Side View (6.5s)
-      const galeCfg = SIDE_VIEW_CONFIGS.mars_gale;
+      const galeBaseCfg = SIDE_VIEW_CONFIGS.mars_gale;
+      const galeCfg = { ...galeBaseCfg, pitch: galeBaseCfg.pitch + preset.sidePitchOffset };
       if (!(await glideToSideView("Mars", galeCfg, myToken, "mars_gale", 6500, "Entering Gale Side View"))) return;
 
-      // 4) Walk forward in Gale Side View at a fast pace keeping orientation fixed (30s)
-      if (!(await walkInSideView("Mars", 30000, myToken, { ...galeCfg, speedMps: 1200.0, label: "Gale Crater Walk" }))) return;
+      // 4) Walk forward in Gale Side View at fast pace keeping orientation fixed (30s)
+      if (!(await walkInSideView("Mars", 30000, myToken, { ...galeCfg, speedMps: 1200.0 * preset.walkSpeedFactor, label: "Gale Crater Walk" }))) return;
 
       // 5) Gracefully zoom out of Side View to Mars Idle view (5s glide + 10s Idle)
-      if (!(await zoomOutFromSideViewToIdle("Mars", -4.5895, 137.4417, 6500000.0, 10000, myToken, "Mars Idle", null, 10000, 5000))) return;
+      if (!(await zoomOutFromSideViewToIdle("Mars", -4.5895, 137.4417, preset.marsGlobeAlt, 10000, myToken, "Mars Idle", null, 10000, 5000))) return;
 
       // 6–7) Add all 5 Mars overlays sequentially WITHOUT rezooming/reorienting (10s each in Idle Mode)
       if (!(await cycleAllMarsOverlaysInIdle(myToken, 10000))) return;
@@ -3917,51 +4063,17 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!(await planetariumWait(10000, myToken, "Mars Idle (Clear)"))) return;
 
       // 9–24) Interplanetary flight Mars -> Earth, then 4 Earth Analogs (70.0s = 1 min 10 s each)
-      //   5.5s move to location focus + 3.0s focus hold + 6.5s glide to Side View
-      //   + 35.0s fast surface walk + 5.0s graceful zoom-out + 10.0s overlay in Idle + 5.0s clear Idle = 70.0s
       const earthLegs = [
-        {
-          siteKey: "aralkum",
-          label: "Aralkum Desert",
-          speedMps: 750.0,
-          overlayCat: "astrobiology",
-          moveToFocusMs: 5500,
-          postClearIdleMs: 5000,
-          idleLabel: "Earth Idle"
-        },
-        {
-          siteKey: "mcmurdo",
-          label: "McMurdo Dry Valleys",
-          speedMps: 650.0,
-          overlayCat: "thermal",
-          moveToFocusMs: 5500,
-          postClearIdleMs: 5000,
-          idleLabel: "Earth Idle"
-        },
-        {
-          siteKey: "lut",
-          label: "Lut Desert",
-          speedMps: 600.0,
-          overlayCat: "dynamics",
-          moveToFocusMs: 5500,
-          postClearIdleMs: 5000,
-          idleLabel: "Earth Idle"
-        },
-        {
-          siteKey: "uyuni",
-          label: "Salar de Uyuni",
-          speedMps: 1350.0,
-          overlayCat: "moisture",
-          moveToFocusMs: 5500,
-          postClearIdleMs: 5000,
-          idleLabel: "Earth Idle"
-        }
+        { siteKey: "aralkum", label: "Aralkum Desert", speedMps: 750.0, overlayCat: "astrobiology", moveToFocusMs: 5500, postClearIdleMs: 5000, idleLabel: "Earth Idle" },
+        { siteKey: "mcmurdo", label: "McMurdo Dry Valleys", speedMps: 650.0, overlayCat: "thermal", moveToFocusMs: 5500, postClearIdleMs: 5000, idleLabel: "Earth Idle" },
+        { siteKey: "lut", label: "Lut Desert", speedMps: 600.0, overlayCat: "dynamics", moveToFocusMs: 5500, postClearIdleMs: 5000, idleLabel: "Earth Idle" },
+        { siteKey: "uyuni", label: "Salar de Uyuni", speedMps: 1350.0, overlayCat: "moisture", moveToFocusMs: 5500, postClearIdleMs: 5000, idleLabel: "Earth Idle" }
       ];
 
       // Real 3D interplanetary flight from Mars to full Earth view (5.5s) before gliding to Aralkum
       selectSite("aralkum", false);
       clearOverlaysKeepIdle("Mars", false);
-      if (!(await flyBetweenPlanets("Earth", 34.0, 28.0, 11500000.0, 5.5, myToken, "Flying Mars to Earth"))) return;
+      if (!(await flyBetweenPlanets("Earth", 34.0, 28.0, preset.earthGlobeAlt, 5.5, myToken, "Flying Mars to Earth"))) return;
 
       for (const leg of earthLegs) {
         if (!state.planetariumShowActive || state.planetariumShowToken !== myToken) return;
@@ -3969,10 +4081,11 @@ document.addEventListener("DOMContentLoaded", () => {
         selectSite(leg.siteKey, false);
         clearOverlaysKeepIdle("Earth", false);
         const siteFocus = SITE_CAMERA_TARGETS[leg.siteKey];
-        const siteCfg = SIDE_VIEW_CONFIGS[leg.siteKey];
+        const baseSiteCfg = SIDE_VIEW_CONFIGS[leg.siteKey];
+        const siteCfg = { ...baseSiteCfg, pitch: baseSiteCfg.pitch + preset.sidePitchOffset };
 
         // 1) Gracefully move to location's focus view
-        if (!(await glideOrbitalGlobeToFocus("Earth", siteFocus.lat, siteFocus.lon, siteFocus.alt, leg.moveToFocusMs, myToken, `Moving to ${leg.label}`))) return;
+        if (!(await glideOrbitalGlobeToFocus("Earth", siteFocus.lat, siteFocus.lon, siteFocus.alt * preset.focusAltScale, leg.moveToFocusMs, myToken, `Moving to ${leg.label}`))) return;
 
         // 2) Focus hold (3s)
         if (!(await planetariumWait(3000, myToken, `${leg.label} Focus`))) return;
@@ -3980,11 +4093,16 @@ document.addEventListener("DOMContentLoaded", () => {
         // 3) Gracefully transition from Focus View into Side View (6.5s)
         if (!(await glideToSideView("Earth", siteCfg, myToken, leg.siteKey, 6500, `${leg.label} Side View`))) return;
 
-        // 4) Walk forward on surface at fast pace (35s) with emerging site images
-        if (!(await walkInSideView("Earth", 35000, myToken, { ...siteCfg, speedMps: leg.speedMps, gallerySiteKey: leg.siteKey, label: `${leg.label} Walk` }))) return;
+        // 4) Walk forward on surface (35s) with emerging storyboard images & callout lines
+        if (!(await walkInSideView("Earth", 35000, myToken, {
+          ...siteCfg,
+          speedMps: leg.speedMps * preset.walkSpeedFactor,
+          gallerySiteKey: leg.siteKey,
+          label: `${leg.label} Walk`
+        }))) return;
 
         // 5–7) Gracefully zoom out from Side View to Earth Idle (5s) -> Overlay (10s) -> Clear Idle (5s)
-        if (!(await zoomOutFromSideViewToIdle("Earth", siteFocus.lat, siteFocus.lon, 11500000.0, leg.postClearIdleMs, myToken, leg.idleLabel, leg.overlayCat, 10000, 5000))) {
+        if (!(await zoomOutFromSideViewToIdle("Earth", siteFocus.lat, siteFocus.lon, preset.earthGlobeAlt, leg.postClearIdleMs, myToken, leg.idleLabel, leg.overlayCat, 10000, 5000))) {
           return;
         }
       }
@@ -3992,7 +4110,7 @@ document.addEventListener("DOMContentLoaded", () => {
       // 25) Real 3D interplanetary flight back to Mars and enter Idle Mode (10s)
       clearOverlaysKeepIdle("Earth", false);
       selectSite("mars_gale", false);
-      if (!(await flyBetweenPlanets("Mars", -4.5895, 137.4417, 6500000.0, 5.5, myToken, "Flying back to Mars"))) return;
+      if (!(await flyBetweenPlanets("Mars", -4.5895, 137.4417, preset.marsGlobeAlt, 5.5, myToken, "Flying back to Mars"))) return;
       clearOverlaysKeepIdle("Mars", true);
       if (!(await planetariumWait(10000, myToken, "Mars Idle"))) return;
 
@@ -4001,13 +4119,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
       // 27) Gracefully move to South Gale Crater approach (4.5s), then enter alternate Side View (6.5s) and walk around (30s)
       clearOverlaysKeepIdle("Mars", false);
-      if (!(await glideOrbitalGlobeToFocus("Mars", -5.6500, 137.3500, 180000.0, 4500, myToken, "Zooming to South Gale Crater"))) return;
+      if (!(await glideOrbitalGlobeToFocus("Mars", -5.6500, 137.3500, 180000.0 * preset.focusAltScale, 4500, myToken, "Zooming to South Gale Crater"))) return;
 
       const altGaleCfg = {
         camLat: -5.6500,
         camLon: 137.3500,
         camAlt: 4200.0,
-        pitch: 1.40,
+        pitch: 1.40 + preset.sidePitchOffset,
         yaw: 0.0,
         heading: 35.0
       };
@@ -4015,7 +4133,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (!(await walkInSideView("Mars", 30000, myToken, {
         ...altGaleCfg,
-        speedMps: 1200.0,
+        speedMps: 1200.0 * preset.walkSpeedFactor,
         turnAmpDeg: 22.0,
         turnPeriodSec: 18.0,
         label: "South Gale Walkabout"
@@ -4032,10 +4150,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (btnPlanetariumShow) {
     btnPlanetariumShow.addEventListener("click", () => {
-      if (state.planetariumShowActive) {
+      if (state.planetariumShowActive && state.planetariumShowMode === "pc") {
         stopPlanetariumShow(false);
       } else {
-        runPlanetariumShow();
+        runPlanetariumShow("pc");
+      }
+    });
+  }
+
+  if (btnPlanetariumShowDome) {
+    btnPlanetariumShowDome.addEventListener("click", () => {
+      if (state.planetariumShowActive && state.planetariumShowMode === "dome") {
+        stopPlanetariumShow(false);
+      } else {
+        runPlanetariumShow("dome");
       }
     });
   }
