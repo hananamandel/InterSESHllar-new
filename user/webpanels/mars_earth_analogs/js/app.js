@@ -2899,33 +2899,117 @@ document.addEventListener("DOMContentLoaded", () => {
     `);
   }
 
-  // Computer-previewable RAE slots (UseRadiusAzimuthElevation = true, UsePerspectiveProjection = true, FaceCamera = true)
+  // Computer-previewable RAE slots + connected glowing callout lines from origin dot to closest image corner
+  const CALLOUT_DOT_RAE = { r: 2.00, az: 0.0, el: -0.24 };
+
   const SITE_GALLERY_SEQUENCE = {
     aralkum: [
-      { file: "aralkum_1_aerial.png", slot: "SiteGalleryHUD1", startMs: 1500, endMs: 10500, r: 2.0, az: 0.35, el: 0.15, scale: 0.46 },
-      { file: "aralkum_2_ships.png", slot: "SiteGalleryHUD2", startMs: 9500, endMs: 18500, r: 2.0, az: -0.35, el: 0.15, scale: 0.46 },
-      { file: "aralkum_3_seabed.png", slot: "SiteGalleryHUD3", startMs: 17500, endMs: 26500, r: 2.0, az: 0.37, el: -0.02, scale: 0.46 },
-      { file: "aralkum_4_shells.png", slot: "SiteGalleryHUD4", startMs: 25500, endMs: 34200, r: 2.0, az: -0.37, el: -0.02, scale: 0.44 }
+      { file: "aralkum_1_aerial.png", w: 1280, h: 1208, slot: "SiteGalleryHUD1", lineSlot: "SiteCalloutLine1", startMs: 1500, endMs: 10500, r: 2.0, az: 0.38, el: 0.16, scale: 0.38 },
+      { file: "aralkum_2_ships.png", w: 1024, h: 683, slot: "SiteGalleryHUD2", lineSlot: "SiteCalloutLine2", startMs: 9500, endMs: 18500, r: 2.0, az: -0.38, el: 0.16, scale: 0.40 },
+      { file: "aralkum_3_seabed.png", w: 1280, h: 854, slot: "SiteGalleryHUD3", lineSlot: "SiteCalloutLine3", startMs: 17500, endMs: 26500, r: 2.0, az: 0.44, el: -0.04, scale: 0.40 },
+      { file: "aralkum_4_shells.png", w: 1280, h: 643, slot: "SiteGalleryHUD4", lineSlot: "SiteCalloutLine4", startMs: 25500, endMs: 34200, r: 2.0, az: -0.44, el: -0.04, scale: 0.40 }
     ],
     mcmurdo: [
-      { file: "mcmurdo_1_valley.png", slot: "SiteGalleryHUD1", startMs: 2000, endMs: 12500, r: 2.0, az: 0.35, el: 0.15, scale: 0.44 },
-      { file: "mcmurdo_2_map.png", slot: "SiteGalleryHUD2", startMs: 12000, endMs: 23000, r: 2.0, az: -0.35, el: 0.15, scale: 0.48 },
-      { file: "mcmurdo_3_microbiology.png", slot: "SiteGalleryHUD3", startMs: 22500, endMs: 34000, r: 2.0, az: 0.37, el: -0.02, scale: 0.46 }
+      { file: "mcmurdo_1_valley.png", w: 537, h: 289, slot: "SiteGalleryHUD1", lineSlot: "SiteCalloutLine1", startMs: 2000, endMs: 12500, r: 2.0, az: 0.38, el: 0.16, scale: 0.40 },
+      { file: "mcmurdo_2_map.png", w: 500, h: 376, slot: "SiteGalleryHUD2", lineSlot: "SiteCalloutLine2", startMs: 12000, endMs: 23000, r: 2.0, az: -0.38, el: 0.16, scale: 0.42 },
+      { file: "mcmurdo_3_microbiology.png", w: 717, h: 473, slot: "SiteGalleryHUD3", lineSlot: "SiteCalloutLine3", startMs: 22500, endMs: 34000, r: 2.0, az: 0.44, el: -0.04, scale: 0.40 }
     ],
     lut: [
-      { file: "lut_1_kaluts.png", slot: "SiteGalleryHUD1", startMs: 4500, endMs: 30500, r: 2.0, az: 0.34, el: 0.14, scale: 0.50 }
+      { file: "lut_1_kaluts.png", w: 1023, h: 642, slot: "SiteGalleryHUD1", lineSlot: "SiteCalloutLine1", startMs: 4500, endMs: 30500, r: 2.0, az: 0.38, el: 0.15, scale: 0.44 }
     ],
     uyuni: [
-      { file: "uyuni_1_aerial.png", slot: "SiteGalleryHUD1", startMs: 1500, endMs: 10500, r: 2.0, az: -0.35, el: 0.15, scale: 0.45 },
-      { file: "uyuni_2_polygons.png", slot: "SiteGalleryHUD2", startMs: 9500, endMs: 18500, r: 2.0, az: 0.35, el: 0.15, scale: 0.48 },
-      { file: "uyuni_3_crystals.png", slot: "SiteGalleryHUD3", startMs: 17500, endMs: 26500, r: 2.0, az: -0.37, el: -0.02, scale: 0.46 },
-      { file: "uyuni_4_brine.png", slot: "SiteGalleryHUD4", startMs: 25500, endMs: 34200, r: 2.0, az: 0.37, el: -0.02, scale: 0.46 }
+      { file: "uyuni_1_aerial.png", w: 1280, h: 719, slot: "SiteGalleryHUD1", lineSlot: "SiteCalloutLine1", startMs: 1500, endMs: 10500, r: 2.0, az: -0.38, el: 0.16, scale: 0.40 },
+      { file: "uyuni_2_polygons.png", w: 1280, h: 959, slot: "SiteGalleryHUD2", lineSlot: "SiteCalloutLine2", startMs: 9500, endMs: 18500, r: 2.0, az: 0.38, el: 0.16, scale: 0.42 },
+      { file: "uyuni_3_crystals.png", w: 1280, h: 850, slot: "SiteGalleryHUD3", lineSlot: "SiteCalloutLine3", startMs: 17500, endMs: 26500, r: 2.0, az: -0.44, el: -0.04, scale: 0.40 },
+      { file: "uyuni_4_brine.png", w: 1280, h: 854, slot: "SiteGalleryHUD4", lineSlot: "SiteCalloutLine4", startMs: 25500, endMs: 34200, r: 2.0, az: 0.44, el: -0.04, scale: 0.40 }
     ]
   };
+
+  function sphericalToCart(r, az, el) {
+    return {
+      x: r * Math.cos(el) * Math.sin(az),
+      y: r * Math.sin(el),
+      z: -r * Math.cos(el) * Math.cos(az)
+    };
+  }
+
+  function normVec(v) {
+    const l = Math.hypot(v.x, v.y, v.z) || 1.0;
+    return { x: v.x / l, y: v.y / l, z: v.z / l };
+  }
+
+  function crossVec(a, b) {
+    return {
+      x: a.y * b.z - a.z * b.y,
+      y: a.z * b.x - a.x * b.z,
+      z: a.x * b.y - a.y * b.x
+    };
+  }
+
+  function faceBasisAt(pt) {
+    const fwd = normVec({ x: -pt.x, y: -pt.y, z: -pt.z });
+    const right = normVec(crossVec({ x: 0.0, y: 1.0, z: 0.0 }, fwd));
+    const up = normVec(crossVec(fwd, right));
+    return { right, up };
+  }
+
+  function computeCalloutLineGeometry(item) {
+    const dot = sphericalToCart(CALLOUT_DOT_RAE.r, CALLOUT_DOT_RAE.az, CALLOUT_DOT_RAE.el);
+    const rImg = item.r || 2.0;
+    const center = sphericalToCart(rImg, item.az, item.el);
+    const { right, up } = faceBasisAt(center);
+
+    // OpenSpace ScreenSpaceImageLocal plane half-extents for W >= H
+    const hw = item.scale;
+    const hh = item.scale * ((item.h && item.w) ? (item.h / item.w) : 0.75);
+
+    let closestCorner = center;
+    let minD2 = Infinity;
+    for (const sx of [-1.0, 1.0]) {
+      for (const sy of [-1.0, 1.0]) {
+        const cx = center.x + sx * hw * right.x + sy * hh * up.x;
+        const cy = center.y + sx * hw * right.y + sy * hh * up.y;
+        const cz = center.z + sx * hw * right.z + sy * hh * up.z;
+        const d2 = (cx - dot.x) ** 2 + (cy - dot.y) ** 2 + (cz - dot.z) ** 2;
+        if (d2 < minD2) {
+          minD2 = d2;
+          closestCorner = { x: cx, y: cy, z: cz };
+        }
+      }
+    }
+
+    const mid = {
+      x: 0.5 * (dot.x + closestCorner.x),
+      y: 0.5 * (dot.y + closestCorner.y),
+      z: 0.5 * (dot.z + closestCorner.z)
+    };
+    const midDist = Math.hypot(mid.x, mid.y, mid.z) || rImg;
+    const midR = midDist + 0.015; // slightly behind dot and image to avoid z-fighting
+    const midEl = Math.asin(Math.max(-1.0, Math.min(1.0, mid.y / midDist)));
+    const midAz = Math.atan2(mid.x, -mid.z);
+
+    const midBasis = faceBasisAt(mid);
+    const v = {
+      x: closestCorner.x - dot.x,
+      y: closestCorner.y - dot.y,
+      z: closestCorner.z - dot.z
+    };
+    const vx = v.x * midBasis.right.x + v.y * midBasis.right.y + v.z * midBasis.right.z;
+    const vy = v.x * midBasis.up.x + v.y * midBasis.up.y + v.z * midBasis.up.z;
+
+    return {
+      r: midR,
+      az: midAz,
+      el: midEl,
+      scale: 0.5 * Math.hypot(vx, vy),
+      rollRad: Math.atan2(vy, vx)
+    };
+  }
 
   async function ensureSiteGalleryRenderables() {
     await openSpace.executeLuaScript(`
       local dotFallback = openspace.absPath("\${ASSETS}/mars_earth_analogs/textures/sites/site_callout_dot.png")
+      local lineFallback = openspace.absPath("\${ASSETS}/mars_earth_analogs/textures/sites/site_callout_line.png")
       if not openspace.hasProperty("ScreenSpace.SiteCalloutDot.Enabled") then
         openspace.addScreenSpaceRenderable({
           Type = "ScreenSpaceImageLocal",
@@ -2936,10 +3020,10 @@ document.addEventListener("DOMContentLoaded", () => {
           RenderDuringBlackout = false,
           Opacity = 0.0,
           UseRadiusAzimuthElevation = true,
-          RadiusAzimuthElevation = { 2.35, 0.0, -0.20 },
+          RadiusAzimuthElevation = { ${CALLOUT_DOT_RAE.r}, ${CALLOUT_DOT_RAE.az}, ${CALLOUT_DOT_RAE.el} },
           UsePerspectiveProjection = true,
           FaceCamera = true,
-          Scale = 0.10
+          Scale = 0.08
         })
       else
         openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.Enabled", false)
@@ -2947,13 +3031,38 @@ document.addEventListener("DOMContentLoaded", () => {
       end
 
       local slots = {
-        { id = "SiteGalleryHUD1", name = "Site Gallery HUD 1", rae = { 2.0,  0.35,  0.15 } },
-        { id = "SiteGalleryHUD2", name = "Site Gallery HUD 2", rae = { 2.0, -0.35,  0.15 } },
-        { id = "SiteGalleryHUD3", name = "Site Gallery HUD 3", rae = { 2.0,  0.37, -0.02 } },
-        { id = "SiteGalleryHUD4", name = "Site Gallery HUD 4", rae = { 2.0, -0.37, -0.02 } }
+        { id = "SiteGalleryHUD1", lineId = "SiteCalloutLine1", lineName = "Site Callout Line 1", name = "Site Gallery HUD 1", rae = { 2.0,  0.38,  0.16 } },
+        { id = "SiteGalleryHUD2", lineId = "SiteCalloutLine2", lineName = "Site Callout Line 2", name = "Site Gallery HUD 2", rae = { 2.0, -0.38,  0.16 } },
+        { id = "SiteGalleryHUD3", lineId = "SiteCalloutLine3", lineName = "Site Callout Line 3", name = "Site Gallery HUD 3", rae = { 2.0,  0.44, -0.04 } },
+        { id = "SiteGalleryHUD4", lineId = "SiteCalloutLine4", lineName = "Site Callout Line 4", name = "Site Gallery HUD 4", rae = { 2.0, -0.44, -0.04 } }
       }
       local fallback = openspace.absPath("\${ASSETS}/mars_earth_analogs/textures/sites/aralkum_1_aerial.png")
       for _, slot in ipairs(slots) do
+        if not openspace.hasProperty("ScreenSpace." .. slot.lineId .. ".Enabled") then
+          openspace.addScreenSpaceRenderable({
+            Type = "ScreenSpaceImageLocal",
+            Identifier = slot.lineId,
+            Name = slot.lineName,
+            TexturePath = lineFallback,
+            Enabled = false,
+            RenderDuringBlackout = false,
+            Opacity = 0.0,
+            UseRadiusAzimuthElevation = true,
+            RadiusAzimuthElevation = { 2.015, ${CALLOUT_DOT_RAE.az}, ${CALLOUT_DOT_RAE.el} },
+            UsePerspectiveProjection = true,
+            FaceCamera = true,
+            Rotation = { 0.0, 0.0, 0.0 },
+            Scale = 0.01
+          })
+        else
+          openspace.setPropertyValueSingle("ScreenSpace." .. slot.lineId .. ".UseRadiusAzimuthElevation", true)
+          openspace.setPropertyValueSingle("ScreenSpace." .. slot.lineId .. ".UsePerspectiveProjection", true)
+          openspace.setPropertyValueSingle("ScreenSpace." .. slot.lineId .. ".FaceCamera", true)
+          openspace.setPropertyValueSingle("ScreenSpace." .. slot.lineId .. ".RenderDuringBlackout", false)
+          openspace.setPropertyValueSingle("ScreenSpace." .. slot.lineId .. ".Enabled", false)
+          openspace.setPropertyValueSingle("ScreenSpace." .. slot.lineId .. ".Opacity", 0.0)
+        end
+
         if not openspace.hasProperty("ScreenSpace." .. slot.id .. ".Enabled") then
           openspace.addScreenSpaceRenderable({
             Type = "ScreenSpaceImageLocal",
@@ -2967,7 +3076,7 @@ document.addEventListener("DOMContentLoaded", () => {
             RadiusAzimuthElevation = slot.rae,
             UsePerspectiveProjection = true,
             FaceCamera = true,
-            Scale = 0.46
+            Scale = 0.40
           })
         else
           openspace.setPropertyValueSingle("ScreenSpace." .. slot.id .. ".UseRadiusAzimuthElevation", true)
@@ -2989,6 +3098,11 @@ document.addEventListener("DOMContentLoaded", () => {
         openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.Enabled", false)
       end
       for i = 1, 4 do
+        local lp = "ScreenSpace.SiteCalloutLine" .. i
+        if openspace.hasProperty(lp .. ".Enabled") then
+          openspace.setPropertyValueSingle(lp .. ".Opacity", 0.0)
+          openspace.setPropertyValueSingle(lp .. ".Enabled", false)
+        end
         local p = "ScreenSpace.SiteGalleryHUD" .. i
         if openspace.hasProperty(p .. ".Enabled") then
           openspace.setPropertyValueSingle(p .. ".Opacity", 0.0)
@@ -3001,19 +3115,35 @@ document.addEventListener("DOMContentLoaded", () => {
   function triggerGalleryImageEmerge(item) {
     const id = item.slot;
     const prefix = `ScreenSpace.${id}`;
+    const linePrefix = `ScreenSpace.${item.lineSlot}`;
     const rFinal = item.r || 2.0;
+    const lineGeom = computeCalloutLineGeometry(item);
+
     openSpace.executeLuaScript(`
       if openspace.hasProperty("ScreenSpace.SiteCalloutDot.Enabled") then
         openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.TexturePath", openspace.absPath("\${ASSETS}/mars_earth_analogs/textures/sites/site_callout_dot.png"))
         openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.UseRadiusAzimuthElevation", true)
         openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.UsePerspectiveProjection", true)
         openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.FaceCamera", true)
-        openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.RadiusAzimuthElevation", { 2.35, 0.0, -0.20 })
-        openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.Scale", 0.06)
+        openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.RadiusAzimuthElevation", { ${CALLOUT_DOT_RAE.r}, ${CALLOUT_DOT_RAE.az}, ${CALLOUT_DOT_RAE.el} })
+        openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.Scale", 0.05)
         openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.Opacity", 0.95)
         openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.Fade", 1.0)
         openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.Enabled", true)
-        openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.Scale", 0.13, 0.45, "QuadraticEaseOut")
+        openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.Scale", 0.10, 0.45, "QuadraticEaseOut")
+      end
+      if openspace.hasProperty("${linePrefix}.Enabled") then
+        openspace.setPropertyValueSingle("${linePrefix}.TexturePath", openspace.absPath("\${ASSETS}/mars_earth_analogs/textures/sites/site_callout_line.png"))
+        openspace.setPropertyValueSingle("${linePrefix}.UseRadiusAzimuthElevation", true)
+        openspace.setPropertyValueSingle("${linePrefix}.UsePerspectiveProjection", true)
+        openspace.setPropertyValueSingle("${linePrefix}.FaceCamera", true)
+        openspace.setPropertyValueSingle("${linePrefix}.RenderDuringBlackout", false)
+        openspace.setPropertyValueSingle("${linePrefix}.Fade", 1.0)
+        openspace.setPropertyValueSingle("${linePrefix}.Rotation", { 0.0, 0.0, ${lineGeom.rollRad} })
+        openspace.setPropertyValueSingle("${linePrefix}.RadiusAzimuthElevation", { 2.015, ${CALLOUT_DOT_RAE.az}, ${CALLOUT_DOT_RAE.el} })
+        openspace.setPropertyValueSingle("${linePrefix}.Scale", 0.005)
+        openspace.setPropertyValueSingle("${linePrefix}.Opacity", 0.0)
+        openspace.setPropertyValueSingle("${linePrefix}.Enabled", true)
       end
       if openspace.hasProperty("${prefix}.Enabled") then
         openspace.setPropertyValueSingle("${prefix}.TexturePath", openspace.absPath("\${ASSETS}/mars_earth_analogs/textures/sites/${item.file}"))
@@ -3022,8 +3152,8 @@ document.addEventListener("DOMContentLoaded", () => {
         openspace.setPropertyValueSingle("${prefix}.FaceCamera", true)
         openspace.setPropertyValueSingle("${prefix}.RenderDuringBlackout", false)
         openspace.setPropertyValueSingle("${prefix}.Fade", 1.0)
-        openspace.setPropertyValueSingle("${prefix}.RadiusAzimuthElevation", { 2.45, 0.0, -0.20 })
-        openspace.setPropertyValueSingle("${prefix}.Scale", 0.05)
+        openspace.setPropertyValueSingle("${prefix}.RadiusAzimuthElevation", { ${CALLOUT_DOT_RAE.r}, ${CALLOUT_DOT_RAE.az}, ${CALLOUT_DOT_RAE.el} })
+        openspace.setPropertyValueSingle("${prefix}.Scale", 0.04)
         openspace.setPropertyValueSingle("${prefix}.Opacity", 0.0)
         openspace.setPropertyValueSingle("${prefix}.Enabled", true)
       end
@@ -3032,13 +3162,18 @@ document.addEventListener("DOMContentLoaded", () => {
     setTimeout(() => {
       if (!state.planetariumShowActive) return;
       openSpace.executeLuaScript(`
+        if openspace.hasProperty("${linePrefix}.Enabled") then
+          openspace.setPropertyValueSingle("${linePrefix}.RadiusAzimuthElevation", { ${lineGeom.r}, ${lineGeom.az}, ${lineGeom.el} }, 1.1, "QuadraticEaseOut")
+          openspace.setPropertyValueSingle("${linePrefix}.Scale", ${lineGeom.scale}, 1.1, "QuadraticEaseOut")
+          openspace.setPropertyValueSingle("${linePrefix}.Opacity", 0.92, 0.95, "QuadraticEaseOut")
+        end
         if openspace.hasProperty("${prefix}.Enabled") then
           openspace.setPropertyValueSingle("${prefix}.RadiusAzimuthElevation", { ${rFinal}, ${item.az}, ${item.el} }, 1.1, "QuadraticEaseOut")
           openspace.setPropertyValueSingle("${prefix}.Scale", ${item.scale}, 1.1, "QuadraticEaseOut")
           openspace.setPropertyValueSingle("${prefix}.Opacity", 1.0, 0.95, "QuadraticEaseOut")
         end
         if openspace.hasProperty("ScreenSpace.SiteCalloutDot.Enabled") then
-          openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.Scale", 0.09, 0.6, "QuadraticEaseOut")
+          openspace.setPropertyValueSingle("ScreenSpace.SiteCalloutDot.Scale", 0.075, 0.6, "QuadraticEaseOut")
         end
       `);
     }, 90);
@@ -3047,17 +3182,26 @@ document.addEventListener("DOMContentLoaded", () => {
   function triggerGalleryImageRetract(item, token) {
     const id = item.slot;
     const prefix = `ScreenSpace.${id}`;
+    const linePrefix = `ScreenSpace.${item.lineSlot}`;
     openSpace.executeLuaScript(`
+      if openspace.hasProperty("${linePrefix}.Enabled") then
+        openspace.setPropertyValueSingle("${linePrefix}.Opacity", 0.0, 0.9, "QuadraticEaseOut")
+        openspace.setPropertyValueSingle("${linePrefix}.Scale", 0.005, 0.9, "QuadraticEaseOut")
+        openspace.setPropertyValueSingle("${linePrefix}.RadiusAzimuthElevation", { 2.015, ${CALLOUT_DOT_RAE.az}, ${CALLOUT_DOT_RAE.el} }, 0.9, "QuadraticEaseOut")
+      end
       if openspace.hasProperty("${prefix}.Enabled") then
         openspace.setPropertyValueSingle("${prefix}.Opacity", 0.0, 0.9, "QuadraticEaseOut")
-        openspace.setPropertyValueSingle("${prefix}.Scale", 0.08, 0.9, "QuadraticEaseOut")
-        openspace.setPropertyValueSingle("${prefix}.RadiusAzimuthElevation", { 2.45, 0.0, -0.20 }, 0.9, "QuadraticEaseOut")
+        openspace.setPropertyValueSingle("${prefix}.Scale", 0.06, 0.9, "QuadraticEaseOut")
+        openspace.setPropertyValueSingle("${prefix}.RadiusAzimuthElevation", { ${CALLOUT_DOT_RAE.r}, ${CALLOUT_DOT_RAE.az}, ${CALLOUT_DOT_RAE.el} }, 0.9, "QuadraticEaseOut")
       end
     `);
 
     setTimeout(() => {
       if (state.planetariumShowToken !== token) return;
       openSpace.executeLuaScript(`
+        if openspace.hasProperty("${linePrefix}.Enabled") then
+          openspace.setPropertyValueSingle("${linePrefix}.Enabled", false)
+        end
         if openspace.hasProperty("${prefix}.Enabled") then
           openspace.setPropertyValueSingle("${prefix}.Enabled", false)
         end

@@ -41,6 +41,7 @@ local OverlayLegendHUD = {
 -- Planetarium-optimized Site Gallery Image HUD slots (fade in/out out of the planet during Side View walk)
 local defaultGalleryTexture = asset.resource("./textures/sites/aralkum_1_aerial.png")
 local defaultCalloutDotTexture = asset.resource("./textures/sites/site_callout_dot.png")
+local defaultCalloutLineTexture = asset.resource("./textures/sites/site_callout_line.png")
 
 local SiteCalloutDot = {
   Type = "ScreenSpaceImageLocal",
@@ -51,20 +52,21 @@ local SiteCalloutDot = {
   RenderDuringBlackout = false,
   Opacity = 0.0,
   UseRadiusAzimuthElevation = true,
-  RadiusAzimuthElevation = { 2.35, 0.0, -0.20 },
+  RadiusAzimuthElevation = { 2.00, 0.0, -0.24 },
   UsePerspectiveProjection = true,
   FaceCamera = true,
-  Scale = 0.10
+  Scale = 0.08
 }
 
 local SiteGallerySlots = {
-  { id = "SiteGalleryHUD1", name = "Site Gallery HUD 1", rae = { 2.0,  0.35,  0.15 } },
-  { id = "SiteGalleryHUD2", name = "Site Gallery HUD 2", rae = { 2.0, -0.35,  0.15 } },
-  { id = "SiteGalleryHUD3", name = "Site Gallery HUD 3", rae = { 2.0,  0.37, -0.02 } },
-  { id = "SiteGalleryHUD4", name = "Site Gallery HUD 4", rae = { 2.0, -0.37, -0.02 } }
+  { id = "SiteGalleryHUD1", lineId = "SiteCalloutLine1", lineName = "Site Callout Line 1", name = "Site Gallery HUD 1", rae = { 2.0,  0.38,  0.16 } },
+  { id = "SiteGalleryHUD2", lineId = "SiteCalloutLine2", lineName = "Site Callout Line 2", name = "Site Gallery HUD 2", rae = { 2.0, -0.38,  0.16 } },
+  { id = "SiteGalleryHUD3", lineId = "SiteCalloutLine3", lineName = "Site Callout Line 3", name = "Site Gallery HUD 3", rae = { 2.0,  0.44, -0.04 } },
+  { id = "SiteGalleryHUD4", lineId = "SiteCalloutLine4", lineName = "Site Callout Line 4", name = "Site Gallery HUD 4", rae = { 2.0, -0.44, -0.04 } }
 }
 
 local SiteGalleryHUDs = {}
+local SiteCalloutLines = {}
 for _, slot in ipairs(SiteGallerySlots) do
   table.insert(SiteGalleryHUDs, {
     Type = "ScreenSpaceImageLocal",
@@ -78,7 +80,22 @@ for _, slot in ipairs(SiteGallerySlots) do
     RadiusAzimuthElevation = slot.rae,
     UsePerspectiveProjection = true,
     FaceCamera = true,
-    Scale = 0.46
+    Scale = 0.40
+  })
+  table.insert(SiteCalloutLines, {
+    Type = "ScreenSpaceImageLocal",
+    Identifier = slot.lineId,
+    Name = slot.lineName,
+    TexturePath = defaultCalloutLineTexture,
+    Enabled = false,
+    RenderDuringBlackout = false,
+    Opacity = 0.0,
+    UseRadiusAzimuthElevation = true,
+    RadiusAzimuthElevation = { 2.015, 0.0, -0.24 },
+    UsePerspectiveProjection = true,
+    FaceCamera = true,
+    Rotation = { 0.0, 0.0, 0.0 },
+    Scale = 0.01
   })
 end
 
@@ -98,6 +115,13 @@ asset.onInitialize(function()
   end
   openspace.addScreenSpaceRenderable(SiteCalloutDot)
 
+  for _, lineHud in ipairs(SiteCalloutLines) do
+    if openspace.hasProperty("ScreenSpace." .. lineHud.Identifier .. ".Enabled") then
+      openspace.removeScreenSpaceRenderable(lineHud.Identifier)
+    end
+    openspace.addScreenSpaceRenderable(lineHud)
+  end
+
   for _, hud in ipairs(SiteGalleryHUDs) do
     if openspace.hasProperty("ScreenSpace." .. hud.Identifier .. ".Enabled") then
       openspace.removeScreenSpaceRenderable(hud.Identifier)
@@ -112,6 +136,11 @@ asset.onDeinitialize(function()
       openspace.removeScreenSpaceRenderable(hud.Identifier)
     end
   end
+  for _, lineHud in ipairs(SiteCalloutLines) do
+    if openspace.hasProperty("ScreenSpace." .. lineHud.Identifier .. ".Enabled") then
+      openspace.removeScreenSpaceRenderable(lineHud.Identifier)
+    end
+  end
   if openspace.hasProperty("ScreenSpace.SiteCalloutDot.Enabled") then
     openspace.removeScreenSpaceRenderable("SiteCalloutDot")
   end
@@ -122,4 +151,5 @@ end)
 asset.export("OverviewHUD", OverviewHUD)
 asset.export("OverlayLegendHUD", OverlayLegendHUD)
 asset.export("SiteCalloutDot", SiteCalloutDot)
+asset.export("SiteCalloutLines", SiteCalloutLines)
 asset.export("SiteGalleryHUDs", SiteGalleryHUDs)
