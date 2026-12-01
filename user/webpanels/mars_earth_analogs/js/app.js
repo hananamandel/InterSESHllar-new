@@ -3448,8 +3448,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const galeCfg = SIDE_VIEW_CONFIGS.mars_gale;
       if (!(await glideToSideView("Mars", galeCfg, myToken, "mars_gale", 2800))) return;
 
-      // 4) Walk forward in Gale Side View at medium pace keeping orientation fixed (30s)
-      if (!(await walkInSideView("Mars", 30000, myToken, { ...galeCfg, speedMps: 170.0, label: "Gale Crater Walk" }))) return;
+      // 4) Walk forward in Gale Side View at a fast pace keeping orientation fixed (30s)
+      if (!(await walkInSideView("Mars", 30000, myToken, { ...galeCfg, speedMps: 1200.0, label: "Gale Crater Walk" }))) return;
 
       // 5) Zoom out of Side View to Mars Idle view (10s)
       if (!(await zoomOutFromSideViewToIdle("Mars", -4.5895, 137.4417, 6500000.0, 10000, myToken, "Mars Idle"))) return;
@@ -3466,7 +3466,7 @@ document.addEventListener("DOMContentLoaded", () => {
         {
           siteKey: "aralkum",
           label: "Aralkum Desert",
-          speedMps: 160.0,
+          speedMps: 800.0,
           overlayCat: "astrobiology",
           postClearIdleMs: 5000,
           idleLabel: "Earth Idle"
@@ -3474,7 +3474,7 @@ document.addEventListener("DOMContentLoaded", () => {
         {
           siteKey: "mcmurdo",
           label: "McMurdo Dry Valleys",
-          speedMps: 160.0,
+          speedMps: 900.0,
           overlayCat: "thermal",
           postClearIdleMs: 5000,
           idleLabel: "Earth Idle"
@@ -3482,7 +3482,7 @@ document.addEventListener("DOMContentLoaded", () => {
         {
           siteKey: "lut",
           label: "Lut Desert",
-          speedMps: 95.0,
+          speedMps: 320.0,
           overlayCat: "dynamics",
           postClearIdleMs: 5000,
           idleLabel: "Earth Idle"
@@ -3490,7 +3490,7 @@ document.addEventListener("DOMContentLoaded", () => {
         {
           siteKey: "uyuni",
           label: "Salar de Uyuni",
-          speedMps: 190.0,
+          speedMps: 1500.0,
           overlayCat: "moisture",
           postClearIdleMs: 20000,
           idleLabel: "Earth Idle (Clear)"
@@ -3549,7 +3549,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (!(await walkInSideView("Mars", 30000, myToken, {
         ...altGaleCfg,
-        speedMps: 170.0,
+        speedMps: 1200.0,
         turnAmpDeg: 22.0,
         turnPeriodSec: 18.0,
         label: "South Gale Walkabout"
