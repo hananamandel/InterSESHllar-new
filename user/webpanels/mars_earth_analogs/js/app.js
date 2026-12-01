@@ -73,12 +73,12 @@ document.addEventListener("DOMContentLoaded", () => {
       heading: 150.0     // Facing Mount Sharp (Aeolis Mons)
     },
     mcmurdo: {
-      camLat: -77.6200,
-      camLon: 163.5000,
-      camAlt: 2400.0,    // 2.4 km over Taylor Valley mouth
-      pitch: 1.38,       // Tangent to surface looking along valley floor
+      camLat: -77.5027,
+      camLon: 161.9271,
+      camAlt: 2708.6,    // 2.71 km right over Wright/Taylor Valley dry ridges
+      pitch: 1.38,       // Tangent to surface looking across peaks & valley
       yaw: 0.0,          // Level horizon, zero roll
-      heading: 260.0     // Facing along Taylor Valley
+      heading: 210.0     // Exact vista facing McMurdo Dry Valleys & Transantarctic glaciers
     },
     lut: {
       camLat: 29.9500,
@@ -267,11 +267,11 @@ document.addEventListener("DOMContentLoaded", () => {
           else
             -- Earth Analogs Topography Models
             if lat < -70.0 then
-              -- McMurdo Dry Valleys: Taylor Valley floor base 2400 m, rising up to +3200 m along mountain walls
-              local valleyCenterLat = -77.60
+              -- McMurdo Dry Valleys: dry valley ridge base 2700 m, rising up to +3200 m along mountain walls
+              local valleyCenterLat = -77.50
               local dValley = math.abs(lat - valleyCenterLat) * 111.0
               local lift = (dValley > 7.0) and math.min(3200.0, (dValley - 7.0) * 160.0) or 0.0
-              return 2400.0 + lift
+              return 2700.0 + lift
             elseif lat > 25.0 and lat < 35.0 and lon > 50.0 and lon < 65.0 then
               -- Lut Desert: Kalut Yardang corridors with periodic ridge relief (+250 m)
               return 1800.0 + 250.0 * (math.sin(lon * 80.0))^2
@@ -1065,6 +1065,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function focusOnSurface() {
     state.isSideViewActive = false;
     state.sideViewSiteKey = null;
+    state.sideViewToken = (state.sideViewToken || 0) + 1;
     if (state.sideViewTimer) {
       clearTimeout(state.sideViewTimer);
       state.sideViewTimer = null;
@@ -1107,6 +1108,71 @@ document.addEventListener("DOMContentLoaded", () => {
     }, 6000);
   }
 
+  function applySideViewOrientation(globe, cfg, useConfiguredHeading = true) {
+    const tangentScript = `
+      local cur = openspace.navigation.getNavigationState()
+      local p = cur.Position
+      local upVec = cur.Up
+      if ${useConfiguredHeading ? "true" : "false"} and p then
+        local norm = math.sqrt(p[1]*p[1] + p[2]*p[2] + p[3]*p[3])
+        if norm > 0 then
+          local rx, ry, rz = p[1]/norm, p[2]/norm, p[3]/norm
+          local nx, ny, nz = -rz*rx, -rz*ry, 1.0 - rz*rz
+          local nnorm = math.sqrt(nx*nx + ny*ny + nz*nz)
+          if nnorm > 1e-6 then
+            nx, ny, nz = nx/nnorm, ny/nnorm, nz/nnorm
+            local ex, ey, ez = ny*rz - nz*ry, nz*rx - nx*rz, nx*ry - ny*rx
+            local h = ${(cfg.heading || 0.0)} * math.pi / 180.0
+            upVec = {
+              nx * math.cos(h) + ex * math.sin(h),
+              ny * math.cos(h) + ey * math.sin(h),
+              nz * math.cos(h) + ez * math.sin(h)
+            }
+          end
+        end
+      end
+      openspace.navigation.setNavigationState({
+        Anchor = "${globe}",
+        Position = p,
+        Up = upVec,
+        Pitch = ${cfg.pitch},
+        Yaw = 0.0
+      })
+    `;
+    openSpace.executeLuaScript(tangentScript);
+    showWalkHintToast();
+  }
+
+  function waitForFlightAndOrient(globe, cfg, useConfiguredHeading, initialWaitMs, myToken) {
+    let checks = 0;
+    const maxChecks = 50; // up to ~6 seconds safety timeout
+
+    const poll = () => {
+      if (state.sideViewToken !== myToken) return;
+      checks++;
+      openSpace.executeLuaScript("return openspace.navigation.isFlying()", true).then((res) => {
+        if (state.sideViewToken !== myToken) return;
+        const flying = res && (res["1"] === true || res[1] === true);
+        if (!flying || checks >= maxChecks) {
+          // Small settle pause after PathNavigator returns to UserControl so Pitch is never overwritten
+          state.sideViewTimer = setTimeout(() => {
+            if (state.sideViewToken !== myToken) return;
+            state.sideViewTimer = null;
+            applySideViewOrientation(globe, cfg, useConfiguredHeading);
+          }, 120);
+        } else {
+          state.sideViewTimer = setTimeout(poll, 120);
+        }
+      }).catch(() => {
+        if (state.sideViewToken !== myToken) return;
+        state.sideViewTimer = null;
+        applySideViewOrientation(globe, cfg, useConfiguredHeading);
+      });
+    };
+
+    state.sideViewTimer = setTimeout(poll, initialWaitMs);
+  }
+
   function sideView() {
     const site = getActiveSiteData();
     const globe = (site && site.globe) ? site.globe : "Earth";
@@ -1119,6 +1185,9 @@ document.addEventListener("DOMContentLoaded", () => {
       heading: 0.0
     };
 
+    state.sideViewToken = (state.sideViewToken || 0) + 1;
+    const myToken = state.sideViewToken;
+
     if (state.sideViewTimer) {
       clearTimeout(state.sideViewTimer);
       state.sideViewTimer = null;
@@ -1130,8 +1199,36 @@ document.addEventListener("DOMContentLoaded", () => {
       openSpace.setPropertyValue("Scene.Mars.Renderable.Layers.ColorLayers.Mars_Texture.Opacity", 1.0);
     }
 
-    // 2. Lock roll and follow planetary rotation so horizon stays permanently level during side view
-    const initScript = `
+    // 2. If already in side view (subsequent clicks), reorient smoothly based on user's CURRENT position/view
+    if (state.isSideViewActive && state.sideViewSiteKey === state.currentSiteKey) {
+      const reorientScript = `
+        if openspace.hasProperty("NavigationHandler.OrbitalNavigator.FollowAnchorNodeRotation") then
+          openspace.setPropertyValueSingle("NavigationHandler.OrbitalNavigator.FollowAnchorNodeRotation", true)
+        end
+        if openspace.hasProperty("NavigationHandler.OrbitalNavigator.DisableRoll") then
+          openspace.setPropertyValueSingle("NavigationHandler.OrbitalNavigator.DisableRoll", true)
+        end
+        if openspace.navigation and openspace.navigation.setFocus then
+          openspace.navigation.setFocus('${globe}')
+        end
+        local geo = openspace.globebrowsing.geoPositionForCamera()
+        local curLat = geo[1]
+        local curLon = geo[2]
+        local curAlt = geo[3]
+        local me = rawget(_G, "mars_earth")
+        local targetAlt = (me and me.getTopographicAlt) and me.getTopographicAlt("${globe}", curLat, curLon) or curAlt
+        openspace.navigation.flyToGeo("${globe}", curLat, curLon, targetAlt, 0.3)
+      `;
+      openSpace.executeLuaScript(reorientScript);
+      waitForFlightAndOrient(globe, cfg, false, 200, myToken);
+      return;
+    }
+
+    state.isSideViewActive = true;
+    state.sideViewSiteKey = state.currentSiteKey;
+
+    // 3. Atomic roll lock + focus + surface flight so PathNavigator never desynchronizes from UI state
+    const launchScript = `
       if openspace.hasProperty("NavigationHandler.OrbitalNavigator.FollowAnchorNodeRotation") then
         openspace.setPropertyValueSingle("NavigationHandler.OrbitalNavigator.FollowAnchorNodeRotation", true)
       end
@@ -1143,73 +1240,12 @@ document.addEventListener("DOMContentLoaded", () => {
       end
       local me = rawget(_G, "mars_earth")
       if me then me.heading = ${cfg.heading || 0.0} end
+      openspace.navigation.flyToGeo('${globe}', ${cfg.camLat}, ${cfg.camLon}, ${cfg.camAlt}, 2.0)
     `;
-    openSpace.executeLuaScript(initScript);
+    openSpace.executeLuaScript(launchScript);
 
-    // 3. If already in side view (subsequent clicks), reorient smoothly based on user's CURRENT position/view
-    // Queries current camera lat/lon/alt, re-anchors to avoid coordinate jumps, and re-levels tangent horizon
-    if (state.isSideViewActive && state.sideViewSiteKey === state.currentSiteKey) {
-      const reorientScript = `
-        local geo = openspace.globebrowsing.geoPositionForCamera()
-        local curLat = geo[1]
-        local curLon = geo[2]
-        local curAlt = geo[3]
-        local me = rawget(_G, "mars_earth")
-        local targetAlt = (me and me.getTopographicAlt) and me.getTopographicAlt("${globe}", curLat, curLon) or curAlt
-        openspace.navigation.flyToGeo("${globe}", curLat, curLon, targetAlt, 0.3)
-      `;
-      openSpace.executeLuaScript(reorientScript);
-      setTimeout(() => {
-        const tangentScript = `
-          if openspace.navigation and openspace.navigation.isFlying and openspace.navigation.isFlying() then
-            if openspace.pathnavigation and openspace.pathnavigation.stopPath then
-              openspace.pathnavigation.stopPath()
-            end
-          end
-          local cur = openspace.navigation.getNavigationState()
-          local nav = {
-            Pitch = ${cfg.pitch},
-            Anchor = "${globe}",
-            Yaw = 0.0,
-            Position = cur.Position,
-            Up = cur.Up
-          }
-          openspace.navigation.setNavigationState(nav)
-        `;
-        openSpace.executeLuaScript(tangentScript);
-      }, 350);
-      showWalkHintToast();
-      return;
-    }
-
-    state.isSideViewActive = true;
-    state.sideViewSiteKey = state.currentSiteKey;
-
-    // 4. Fly camera close to surface where high-res satellite imagery and 3D terrain are clear
-    openSpace.executeLuaScript(`openspace.navigation.flyToGeo('${globe}', ${cfg.camLat}, ${cfg.camLon}, ${cfg.camAlt}, 2.0)`);
-
-    // 5. Upon arrival, orient camera tangent to planetary surface (rightside up, level horizon)
-    state.sideViewTimer = setTimeout(() => {
-      const tangentScript = `
-        if openspace.navigation and openspace.navigation.isFlying and openspace.navigation.isFlying() then
-          if openspace.pathnavigation and openspace.pathnavigation.stopPath then
-            openspace.pathnavigation.stopPath()
-          end
-        end
-        local cur = openspace.navigation.getNavigationState()
-        local nav = {
-          Pitch = ${cfg.pitch},
-          Anchor = "${globe}",
-          Yaw = 0.0,
-          Position = cur.Position,
-          Up = cur.Up
-        }
-        openspace.navigation.setNavigationState(nav)
-      `;
-      openSpace.executeLuaScript(tangentScript);
-      state.sideViewTimer = null;
-      showWalkHintToast();
-    }, 2050);
+    // 4. Wait until PathNavigator finishes arrival, then orient tangent to surface with configured heading
+    waitForFlightAndOrient(globe, cfg, true, 500, myToken);
   }
 
   function toggleCategoryHUD(cat) {
@@ -1522,6 +1558,7 @@ document.addEventListener("DOMContentLoaded", () => {
     state.openStatsCatKey = null; // Reset stats disclosure to closed when switching sites
     state.isSideViewActive = false;
     state.sideViewSiteKey = null;
+    state.sideViewToken = (state.sideViewToken || 0) + 1;
     if (state.sideViewTimer) {
       clearTimeout(state.sideViewTimer);
       state.sideViewTimer = null;
