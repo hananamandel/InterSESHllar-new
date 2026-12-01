@@ -10,6 +10,7 @@ Strictly implementing the exact user storyboard drawings:
 
 import os
 from PIL import Image, ImageDraw, ImageFont
+import generate_matrix_hud
 
 OUTPUT_DIRS = [
     os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "assets", "mars_earth_analogs", "textures"),
@@ -18,6 +19,13 @@ OUTPUT_DIRS = [
 for d in OUTPUT_DIRS:
     os.makedirs(d, exist_ok=True)
 OUTPUT_DIR = OUTPUT_DIRS[0]
+
+def compute_balanced_overall(site_key):
+    w = generate_matrix_hud.DEFAULT_WEIGHTS
+    tot = sum(w.values()) or 100.0
+    cats = generate_matrix_hud.RAW_CAT_SCORES[site_key]
+    score = sum(cats[c] * (w[c] / tot) for c in ('thermal', 'astrobiology', 'dynamics', 'moisture', 'radiation'))
+    return f"{score:.1f}%"
 
 # --------------------------------------------------------------------
 # 1. Site Metadata & 10-Year Empirical Values
@@ -37,7 +45,7 @@ SITES = {
             'thermal': "-53.67 °C",
             'astrobiology': "Lacustrine Mudstones",
             'dynamics': "3.50 m/s",
-            'moisture': "7.44 %",
+            'moisture': "0.04 g/kg",
             'radiation': "14.76 MJ/m²/d"
         },
         'category_data': {
@@ -63,22 +71,21 @@ SITES = {
                 ("Peak Wind Gust Velocity", "22.00 m/s", "REMS peak boundary-layer wind gust observation")
             ],
             'moisture': [
-                ("Relative Humidity (2m) [RH2M]", "7.44 %", "Mean 2m relative humidity; dawn spikes reach ~70% near ground"),
-                ("Specific Humidity [QV2M]", "0.694 g/kg", "Absolute water vapor mixing ratio proxy in Martian lower atmosphere"),
+                ("Relative Humidity (2m) [RH2M]", "7.44 %", "Mean 2m relative humidity (excluded from matrix score; QV2M used)"),
+                ("Specific Humidity [QV2M]", "0.04 g/kg", "Absolute water vapor mixing ratio in Martian lower atmosphere"),
                 ("Daily Precipitation [PRECTOTCORR]", "0.00 mm/d", "Zero liquid precipitation in Martian subaerial hyper-arid regime")
             ],
             'radiation': [
                 ("Surface Solar Radiation [ALLSKY]", "14.76 MJ/m²/d", "CERES equivalent solar insolation at Mars 1.52 AU orbit (~4.10 kWh/m²/d)"),
-                ("UVA Surface Irradiance [UVA]", "0.619 W/m²", "Long-wave ultraviolet surface flux (315-400 nm)"),
-                ("UVB Biologically Active Flux [UVB]", "0.200 W/m²", "Short-wave ultraviolet radiation (280-315 nm) reaching ground")
+                ("UVA Surface Irradiance [UVA]", "27.55 W/m²", "Long-wave ultraviolet surface flux (315-400 nm) — MSL REMS UV Sensor")
             ]
         },
         'summaries': {
             'thermal': "Curiosity REMS measures a mean air temperature of -53.67 °C with an extreme daily thermal swing of 58.68 °C. Nocturnal temperatures plunge to -77.76 °C before rising to -19.08 °C in peak afternoon sun.",
             'astrobiology': "Gale Crater's lacustrine mudstones at Yellowknife Bay preserve smectite clays and ancient habitable lake deposits investigated by CheMin and SAM instruments.",
             'dynamics': "Surface winds at Aeolis Palus average 3.50 m/s driven by crater-wall channel flows and diurnal katabatic circulation, under a hypobaric atmospheric surface pressure of 0.764 kPa.",
-            'moisture': "Mean relative humidity is 7.44% with 0.00 mm liquid precipitation. Cold nighttime conditions briefly push near-ground relative humidity to ~70%, permitting transient perchlorate brine deliquescence.",
-            'radiation': "Solar shortwave insolation averages 14.76 MJ/m²/day at Mars's 1.52 AU orbit. Low atmospheric optical depth permits UVB flux of 0.200 W/m² reaching the surface."
+            'moisture': "Absolute humidity averages 0.04 g/kg with 0.00 mm liquid precipitation. Cold nighttime conditions briefly push near-ground relative humidity higher, permitting transient perchlorate brine deliquescence.",
+            'radiation': "Solar shortwave insolation averages 14.76 MJ/m²/day at Mars's 1.52 AU orbit with UVA surface irradiance of 27.55 W/m²."
         }
     },
     'lut': {
@@ -86,7 +93,7 @@ SITES = {
         'name': "Lut Desert (Dasht-e Lut, Iran)",
         'short_name': "Lut Desert",
         'header_tag': "EARTH ANALOG",
-        'overall_similarity': "58.8%",
+        'overall_similarity': compute_balanced_overall('lut'),
         'is_mars': False,
         'color': (255, 170, 0),
         'highlight_bg': (160, 90, 0, 110),
@@ -95,7 +102,7 @@ SITES = {
             'thermal': "26.60 °C",
             'astrobiology': "Basalt Regolith Pavement",
             'dynamics': "4.09 m/s",
-            'moisture': "21.98 %",
+            'moisture': "3.975 g/kg",
             'radiation': "21.14 MJ/m²/d"
         },
         'category_data': {
@@ -122,21 +129,20 @@ SITES = {
             ],
             'moisture': [
                 ("Relative Humidity (2m) [RH2M]", "21.98 %", "Hyper-arid atmospheric moisture regime with extreme vapor deficit"),
-                ("Specific Humidity [QV2M]", "0.398 g/kg", "Lowest terrestrial lower-atmosphere water vapor concentration"),
+                ("Specific Humidity [QV2M]", "3.975 g/kg", "NASA POWER 10-year mean absolute water vapor mixing ratio"),
                 ("Daily Precipitation [PRECTOTCORR]", "0.24 mm/d", "Extreme rainfall deficit (88 mm/year annual rain total)")
             ],
             'radiation': [
                 ("Surface Solar Radiation [ALLSKY]", "21.14 MJ/m²/d", "Intense clear-sky solar insolation (~5.87 kWh/m²/day)"),
-                ("UVA Surface Irradiance [UVA]", "13.43 W/m²", "Long-wave solar ultraviolet flux reaching desert surface"),
-                ("UVB Biologically Active Flux [UVB]", "0.317 W/m²", "Peak short-wave ultraviolet irradiance driving photolysis")
+                ("UVA Surface Irradiance [UVA]", "13.43 W/m²", "Long-wave solar ultraviolet flux reaching desert surface")
             ]
         },
         'summaries': {
             'thermal': "Lut Desert holds Earth's recorded land skin thermal maximum (70.70 °C). Mean air temperature is 26.60 °C with daytime highs averaging 34.59 °C and a diurnal swing of 15.64 °C.",
             'astrobiology': "Hyper-arid basalt pavements and towering mega-yardangs provide natural analogs to Mount Sharp aeolian structures investigated for biosignature preservation.",
             'dynamics': "Surface wind speeds average 4.09 m/s, driving active sand transport and yardang corrasion that closely matches Curiosity's 3.50 m/s wind regime.",
-            'moisture': "Hyper-arid atmospheric regime with a mean relative humidity of only 21.98% and daily precipitation of 0.24 mm/day (88 mm/year total liquid).",
-            'radiation': "Intense desert solar insolation of 21.14 MJ/m²/day with UVB surface flux of 0.317 W/m², modeling high desert surface radiative exposure."
+            'moisture': "Hyper-arid atmospheric regime with specific humidity of 3.975 g/kg and daily precipitation of 0.24 mm/day (88 mm/year total liquid).",
+            'radiation': "Intense desert solar insolation of 21.14 MJ/m²/day with UVA surface flux of 13.43 W/m², modeling high desert surface radiative exposure."
         }
     },
     'mcmurdo': {
@@ -144,7 +150,7 @@ SITES = {
         'name': "McMurdo Dry Valleys (Antarctica)",
         'short_name': "McMurdo Dry Valleys",
         'header_tag': "EARTH ANALOG",
-        'overall_similarity': "63.2%",
+        'overall_similarity': compute_balanced_overall('mcmurdo'),
         'is_mars': False,
         'color': (0, 210, 255),
         'highlight_bg': (0, 110, 150, 110),
@@ -153,7 +159,7 @@ SITES = {
             'thermal': "-27.08 °C",
             'astrobiology': "Beacon Sandstone Matrix",
             'dynamics': "6.81 m/s",
-            'moisture': "77.13 %",
+            'moisture': "0.398 g/kg",
             'radiation': "10.71 MJ/m²/d"
         },
         'category_data': {
@@ -180,21 +186,20 @@ SITES = {
             ],
             'moisture': [
                 ("Relative Humidity (2m) [RH2M]", "77.13 %", "Sub-zero vapor-pressure bounds with continuous ice sublimation"),
-                ("Specific Humidity [QV2M]", "3.975 g/kg", "Absolute atmospheric humidity constrained by cryogenic temperatures"),
+                ("Specific Humidity [QV2M]", "0.398 g/kg", "Ultra-dry absolute atmospheric humidity constrained by cryogenic temperatures"),
                 ("Daily Precipitation [PRECTOTCORR]", "0.24 mm/d", "Liquid rainfall: 0.00 mm/year (100% solid ablation regime)")
             ],
             'radiation': [
                 ("Surface Solar Radiation [ALLSKY]", "10.71 MJ/m²/d", "Polar radiation budget with 24-hr summer insolation and winter darkness"),
-                ("UVA Surface Irradiance [UVA]", "7.58 W/m²", "Summer ultraviolet A surface flux"),
-                ("UVB Biologically Active Flux [UVB]", "0.111 W/m²", "Solar zenith attenuated UVB surface flux")
+                ("UVA Surface Irradiance [UVA]", "7.58 W/m²", "Summer ultraviolet A surface flux")
             ]
         },
         'summaries': {
             'thermal': "McMurdo Dry Valleys provide Earth's closest cold-desert thermal match to Mars with a mean temperature of -27.08 °C and diurnal thermal swings of 45.68 °C.",
             'astrobiology': "Beacon sandstone rock matrices shelter cryptoendolithic microorganisms, modeling subsurface cryogenic refugia for Martian life and biomarker preservation.",
             'dynamics': "Hurricane-force katabatic winds averaging 6.81 m/s strip snow cover and keep the valleys ice-free under an atmospheric pressure of 91.47 kPa.",
-            'moisture': "Liquid precipitation is 0.00 mm/year. Air moisture is governed by ice sublimation and cold-temperature vapor limits, directly simulating Mars ground ice dynamics.",
-            'radiation': "Polar solar insolation averages 10.71 MJ/m²/day with seasonal extremes. UVB flux averages 0.111 W/m², attenuated by solar zenith angle."
+            'moisture': "Liquid precipitation is 0.00 mm/year. Ultra-low absolute humidity (0.398 g/kg) is governed by cryogenic vapor limits, closely matching Mars ground ice dynamics.",
+            'radiation': "Polar solar insolation averages 10.71 MJ/m²/day with seasonal extremes and UVA surface flux averaging 7.58 W/m²."
         }
     },
     'aralkum': {
@@ -202,7 +207,7 @@ SITES = {
         'name': "Aralkum Desert (Uzbekistan / Kazakhstan)",
         'short_name': "Aralkum Desert",
         'header_tag': "EARTH ANALOG",
-        'overall_similarity': "49.1%",
+        'overall_similarity': compute_balanced_overall('aralkum'),
         'is_mars': False,
         'color': (50, 220, 100),
         'highlight_bg': (20, 110, 50, 110),
@@ -211,7 +216,7 @@ SITES = {
             'thermal': "10.66 °C",
             'astrobiology': "Toxic Sulfate Crust",
             'dynamics': "5.74 m/s",
-            'moisture': "70.58 %",
+            'moisture': "4.702 g/kg",
             'radiation': "13.27 MJ/m²/d"
         },
         'category_data': {
@@ -243,16 +248,15 @@ SITES = {
             ],
             'radiation': [
                 ("Surface Solar Radiation [ALLSKY]", "13.27 MJ/m²/d", "CERES satellite downward solar flux; closely models Martian 14.76 MJ/m²/d baseline"),
-                ("UVA Surface Irradiance [UVA]", "10.26 W/m²", "Mid-latitude ultraviolet A surface flux"),
-                ("UVB Biologically Active Flux [UVB]", "0.196 W/m²", "Near-exact match to Gale Crater's 0.200 W/m² UVB baseline flux")
+                ("UVA Surface Irradiance [UVA]", "10.26 W/m²", "Mid-latitude ultraviolet A surface flux")
             ]
         },
         'summaries': {
             'thermal': "Exhibits continentality with mean temperature of 10.66 °C and annual thermal extremes ranging from -36 °C in winter to +36 °C in summer.",
             'astrobiology': "Exsiccated Aral Sea bed features toxic sulfate and chloride evaporite crusts that mirror Gale Crater's sulfate-bearing Mount Sharp strata.",
             'dynamics': "High-velocity salt-dust storms (5.74 m/s mean wind) generate electrostatic triboelectric fields modeling Martian regional dust events.",
-            'moisture': "Regional continental moisture averages 70.58% relative humidity with sparse arid precipitation of 0.37 mm/day.",
-            'radiation': "Solar shortwave flux of 13.27 MJ/m²/day and UVB of 0.196 W/m² provide a near-exact match to Martian equatorial flux (14.76 MJ/m²/d and 0.200 W/m² UVB)."
+            'moisture': "Regional continental specific humidity averages 4.702 g/kg with sparse arid precipitation of 0.37 mm/day.",
+            'radiation': "Solar shortwave flux of 13.27 MJ/m²/day and UVA of 10.26 W/m² closely compare with Martian equatorial solar insolation (14.76 MJ/m²/d)."
         }
     },
     'uyuni': {
@@ -260,7 +264,7 @@ SITES = {
         'name': "Salar de Uyuni (Bolivia)",
         'short_name': "Salar de Uyuni",
         'header_tag': "EARTH ANALOG",
-        'overall_similarity': "46.6%",
+        'overall_similarity': compute_balanced_overall('uyuni'),
         'is_mars': False,
         'color': (180, 120, 255),
         'highlight_bg': (90, 40, 160, 110),
@@ -269,7 +273,7 @@ SITES = {
             'thermal': "7.99 °C",
             'astrobiology': "Lithium-Halite Playa Crust",
             'dynamics': "2.90 m/s",
-            'moisture': "42.23 %",
+            'moisture': "4.179 g/kg",
             'radiation': "20.42 MJ/m²/d"
         },
         'category_data': {
@@ -301,16 +305,15 @@ SITES = {
             ],
             'radiation': [
                 ("Surface Solar Radiation [ALLSKY]", "20.42 MJ/m²/d", "Extreme high-altitude downward solar flux (~5.67 kWh/m²/day)"),
-                ("UVA Surface Irradiance [UVA]", "14.92 W/m²", "Unattenuated high-altitude ultraviolet A flux"),
-                ("UVB Biologically Active Flux [UVB]", "0.463 W/m²", "Earth's premier unshielded UVB radiation regime due to thin 65.5 kPa air")
+                ("UVA Surface Irradiance [UVA]", "14.92 W/m²", "Unattenuated high-altitude ultraviolet A flux")
             ]
         },
         'summaries': {
             'thermal': "High-altitude Altiplano cold steppe (3,656 m) with a mean temperature of 7.99 °C and rapid nocturnal radiative cooling plunging to freezes.",
             'astrobiology': "10,000 km² expanse of pure lithium-halite evaporites modeling Martian paleolake deposits where halophiles survive in crystal fluid inclusions.",
             'dynamics': "Atmospheric surface pressure of only 65.47 kPa provides Earth's premier subaerial hypobaric testing environment for Mars aerodynamics.",
-            'moisture': "Semi-arid plateau with 42.23% relative humidity and seasonal ephemeral brines modeling Martian deliquescing perchlorate salts.",
-            'radiation': "Thin atmosphere and high altitude produce intense unshielded UVB radiation (0.463 W/m²) and 20.42 MJ/m²/day solar irradiance."
+            'moisture': "Semi-arid plateau with 4.179 g/kg specific humidity and seasonal ephemeral brines modeling Martian deliquescing perchlorate salts.",
+            'radiation': "Thin atmosphere and high altitude produce strong UVA irradiance (14.92 W/m²) and 20.42 MJ/m²/day solar irradiance."
         }
     }
 }
@@ -319,7 +322,7 @@ CATEGORIES_META = [
     ('thermal', "1) Thermal Conditions", "Avg 2m Air Temp (T2M)", (255, 120, 50)),
     ('astrobiology', "2) Chemical/Mineral Makeup", "Soil pH, SOC & Mineralogy", (160, 80, 240)),
     ('dynamics', "3) Atmospheric Dynamics", "Avg 10m Wind (WS10M)", (50, 180, 255)),
-    ('moisture', "4) Atmospheric Moisture", "Avg Relative Humidity", (0, 220, 150)),
+    ('moisture', "4) Atmospheric Moisture", "Abs. Humidity (QV2M)", (0, 220, 150)),
     ('radiation', "5) Radiation", "Solar Insolation (ALLSKY)", (255, 200, 20))
 ]
 
@@ -374,7 +377,10 @@ def generate_location_overview_card(active_site_key):
 
     title_text = f"{site_info['name']} — Planetary Climatology Overview"
     sub_text = "NASA POWER 10-Year In-Situ Daily Archive (2015-2025) vs Curiosity REMS Baseline"
-    draw.text((45, 34), title_text, font=FONT_TITLE, fill=(255, 255, 255, 255))
+    title_font = FONT_TITLE
+    if hasattr(draw, 'textlength') and draw.textlength(title_text, font=title_font) > (WIDTH - 45 - 410 - 65):
+        title_font = get_font(29, bold=True)
+    draw.text((45, 36), title_text, font=title_font, fill=(255, 255, 255, 255))
     draw.text((45, 80), sub_text, font=FONT_SUBTITLE, fill=(160, 175, 200, 255))
 
     # Prominent Overall Mars Similarity Badge Pill in Header (Top Right)

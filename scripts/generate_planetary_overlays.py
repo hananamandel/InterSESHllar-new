@@ -280,7 +280,7 @@ save_psg_overlay(sol_field, VIBRANT_CMAP, 1.5, 7.5, "SOLAR INSOLATION FLUX", "kW
 save_overlay_legend_badge("EARTH SOLAR INSOLATION FLUX", "kWh/m²/d", VIBRANT_CMAP, 1.5, 7.5,
                           os.path.join(OUTPUT_DIR, "overlay_key_earth_radiation.png"), has_vectors=False,
                           stats_l1="Analog Stations: McMurdo 2.98 | Aralkum 3.69 | Uyuni 5.67 | Lut 5.87 kWh/m²/d",
-                          stats_l2="Surface Ultraviolet: Lut UVA 13.43 W/m² | Salar de Uyuni Peak UVB: 0.463 W/m²",
+                          stats_l2="Surface Ultraviolet (UVA): Uyuni 14.92 | Lut 13.43 | Aralkum 10.26 | McMurdo 7.58 W/m²",
                           source_note="NASA POWER & CERES SYN1deg Satellite Shortwave Solar Flux")
 
 # =============================================================
@@ -373,8 +373,8 @@ save_psg_overlay(m_rh, VIBRANT_CMAP, 5.0, 75.0, "MARS DELIQUESCENCE & RH", "%",
                  os.path.join(OUTPUT_DIR, "mars_overlay_moisture.png"))
 save_overlay_legend_badge("MARS DELIQUESCENCE & RELATIVE HUMIDITY", "%", VIBRANT_CMAP, 5.0, 75.0,
                           os.path.join(OUTPUT_DIR, "overlay_key_mars_moisture.png"), has_vectors=False,
-                          stats_l1="Gale Crater Baseline: 7.44% Daily Mean RH | Specific Humidity: 0.694 g/kg",
-                          stats_l2="Transient Deliquescence: Nocturnal Frost-Point RH Spikes (>70%) Near Regolith Salts",
+                          stats_l1="Gale Crater Baseline: 0.04 g/kg Specific Humidity (Absolute Water Vapor Mixing Ratio)",
+                          stats_l2="Transient Deliquescence: Nocturnal Frost-Point RH Spikes Near Regolith Salts",
                           source_note="MSL Curiosity REMS Humidity Sensor (Boom 2) & Atmosphere Water Vapor")
 
 # =============================================================
@@ -388,7 +388,7 @@ save_psg_overlay(m_sol, VIBRANT_CMAP, 0.5, 4.8, "MARS SOLAR INSOLATION", "kWh/m�
 save_overlay_legend_badge("MARS SOLAR INSOLATION FLUX", "kWh/m²/d", VIBRANT_CMAP, 0.5, 4.8,
                           os.path.join(OUTPUT_DIR, "overlay_key_mars_radiation.png"), has_vectors=False,
                           stats_l1="Gale Crater Baseline: 4.10 kWh/m²/d (14.76 MJ/m²/d) at Solar Distance 1.52 AU",
-                          stats_l2="Surface Ultraviolet: UVA 0.619 W/m² | Biologically Active UVB: 0.200 W/m²",
+                          stats_l2="Surface Ultraviolet: UVA Surface Irradiance 27.55 W/m² (REMS UV Sensor)",
                           source_note="Curiosity REMS UV Sensor & 1.52 AU Orbital Radiative Transfer Model")
 
 # =============================================================
