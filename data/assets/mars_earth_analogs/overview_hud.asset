@@ -38,6 +38,34 @@ local OverlayLegendHUD = {
   }
 }
 
+-- Planetarium-optimized Site Gallery Image HUD slots (fade in/out out of the planet during Side View walk)
+local defaultGalleryTexture = asset.resource("./textures/sites/aralkum_1_aerial.png")
+
+local SiteGallerySlots = {
+  { id = "SiteGalleryHUD1", name = "Site Gallery HUD 1", rae = { 2.0,  0.42,  0.16 } },
+  { id = "SiteGalleryHUD2", name = "Site Gallery HUD 2", rae = { 2.0, -0.44,  0.15 } },
+  { id = "SiteGalleryHUD3", name = "Site Gallery HUD 3", rae = { 2.0,  0.46,  0.04 } },
+  { id = "SiteGalleryHUD4", name = "Site Gallery HUD 4", rae = { 2.0, -0.42,  0.04 } }
+}
+
+local SiteGalleryHUDs = {}
+for _, slot in ipairs(SiteGallerySlots) do
+  table.insert(SiteGalleryHUDs, {
+    Type = "ScreenSpaceImageLocal",
+    Identifier = slot.id,
+    Name = slot.name,
+    TexturePath = defaultGalleryTexture,
+    Enabled = false,
+    RenderDuringBlackout = false,
+    Opacity = 0.0,
+    UseRadiusAzimuthElevation = true,
+    RadiusAzimuthElevation = slot.rae,
+    UsePerspectiveProjection = true,
+    FaceCamera = true,
+    Scale = 0.50
+  })
+end
+
 asset.onInitialize(function()
   if openspace.hasProperty("ScreenSpace.OverviewHUD.Enabled") then
     openspace.removeScreenSpaceRenderable("OverviewHUD")
@@ -48,12 +76,25 @@ asset.onInitialize(function()
     openspace.removeScreenSpaceRenderable("OverlayLegendHUD")
   end
   openspace.addScreenSpaceRenderable(OverlayLegendHUD)
+
+  for _, hud in ipairs(SiteGalleryHUDs) do
+    if openspace.hasProperty("ScreenSpace." .. hud.Identifier .. ".Enabled") then
+      openspace.removeScreenSpaceRenderable(hud.Identifier)
+    end
+    openspace.addScreenSpaceRenderable(hud)
+  end
 end)
 
 asset.onDeinitialize(function()
+  for _, hud in ipairs(SiteGalleryHUDs) do
+    if openspace.hasProperty("ScreenSpace." .. hud.Identifier .. ".Enabled") then
+      openspace.removeScreenSpaceRenderable(hud.Identifier)
+    end
+  end
   openspace.removeScreenSpaceRenderable("OverlayLegendHUD")
   openspace.removeScreenSpaceRenderable("OverviewHUD")
 end)
 
 asset.export("OverviewHUD", OverviewHUD)
 asset.export("OverlayLegendHUD", OverlayLegendHUD)
+asset.export("SiteGalleryHUDs", SiteGalleryHUDs)
