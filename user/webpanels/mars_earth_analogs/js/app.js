@@ -2901,6 +2901,7 @@ document.addEventListener("DOMContentLoaded", () => {
       labelOrientation: "Camera View Direction",
       dotRae: { r: 2.00, az: 0.0, el: -0.24, startScale: 0.05, pulseScale: 0.10, settleScale: 0.075 },
       legendHud: { useRae: false, cartesian: "{ -1.13, 0.55, -2.0 }", scale: 0.44, faceCamera: false },
+      overviewHud: { useRae: false, cartesian: "{ 0.0, -0.02, -2.0 }", scale: 1.24, faceCamera: false },
       galleryScaleMult: 1.0,
       gallerySlotOverrides: null
     },
@@ -2916,6 +2917,7 @@ document.addEventListener("DOMContentLoaded", () => {
       labelOrientation: "Camera Position Normal", // OpenSpace doc: optimal for dome theaters
       dotRae: { r: 1.90, az: 0.0, el: -0.06, startScale: 0.06, pulseScale: 0.12, settleScale: 0.09 },
       legendHud: { useRae: true, rae: "{ 1.85, -0.52, 0.38 }", scale: 0.50, faceCamera: true },
+      overviewHud: { useRae: true, rae: "{ 1.85, 0.0, 0.24 }", scale: 1.10, faceCamera: true },
       galleryScaleMult: 1.28,
       gallerySlotOverrides: {
         SiteGalleryHUD1: { r: 1.80, az: 0.58, el: 0.34 },
@@ -3314,11 +3316,121 @@ document.addEventListener("DOMContentLoaded", () => {
     }, 980);
   }
 
+  let planetariumExitTimer = null;
+  let planetariumExitPollBusy = false;
+
+  function showPlanetariumOverviewHUD(textureFilename, preset = getActivePlanetariumPreset()) {
+    const oh = (preset && preset.overviewHud) ? preset.overviewHud : PLANETARIUM_PRESETS.pc.overviewHud;
+    const placementLua = oh.useRae
+      ? `
+        openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.UseRadiusAzimuthElevation", true)
+        openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.UsePerspectiveProjection", true)
+        openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.RadiusAzimuthElevation", ${oh.rae})
+        openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.Rotation", { 0.0, 0.0, 0.0 })
+        openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.FaceCamera", true)
+        openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.Scale", ${oh.scale})`
+      : `
+        openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.UseRadiusAzimuthElevation", false)
+        openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.CartesianPosition", ${oh.cartesian})
+        openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.Rotation", { 0.0, 0.0, 0.0 })
+        openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.FaceCamera", false)
+        openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.Scale", ${oh.scale})`;
+
+    openSpace.executeLuaScript(`
+      if openspace.hasProperty("ScreenSpace.OverviewHUD.Enabled") then
+        ${placementLua}
+        openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.Fade", 1.0)
+        openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.Opacity", 0.0)
+        openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.TexturePath", openspace.absPath("\${ASSETS}/mars_earth_analogs/textures/${textureFilename}"))
+        openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.Enabled", true)
+        openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.Opacity", 1.0, 0.45, "QuadraticEaseOut")
+      end
+    `);
+    state.activeHUD = textureFilename;
+  }
+
+  function hidePlanetariumOverviewHUD(token) {
+    openSpace.executeLuaScript(`
+      if openspace.hasProperty("ScreenSpace.OverviewHUD.Enabled") then
+        openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.Opacity", 0.0, 0.35, "QuadraticEaseOut")
+      end
+    `);
+    state.activeHUD = null;
+    setTimeout(() => {
+      if (state.planetariumShowToken !== token) return;
+      openSpace.executeLuaScript(`
+        if openspace.hasProperty("ScreenSpace.OverviewHUD.Enabled") then
+          openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.Enabled", false)
+        end
+      `);
+    }, 380);
+  }
+
+  function setPlanetariumEscapeBinding(active) {
+    if (planetariumExitTimer) {
+      clearInterval(planetariumExitTimer);
+      planetariumExitTimer = null;
+    }
+    planetariumExitPollBusy = false;
+
+    if (active) {
+      openSpace.executeLuaScript(`
+        local me = rawget(_G, "mars_earth")
+        if not me then _G.mars_earth = {}; me = _G.mars_earth end
+        me.planetariumShowActive = true
+        me.planetariumExitRequested = false
+        pcall(function()
+          openspace.action.registerAction({
+            Identifier = "mars_earth.ExitPlanetariumShow",
+            Name = "Exit Planetarium Show",
+            Command = "local me = rawget(_G, 'mars_earth'); if me and me.planetariumShowActive then me.planetariumExitRequested = true end",
+            Documentation = "Exits the active Planetarium Show",
+            GuiPath = "/Analog Surface Walk",
+            IsLocal = true
+          })
+          openspace.bindKey("ESC", "mars_earth.ExitPlanetariumShow")
+        end)
+      `);
+      planetariumExitTimer = setInterval(() => {
+        if (!state.planetariumShowActive || planetariumExitPollBusy) return;
+        planetariumExitPollBusy = true;
+        openSpace.executeLuaScript(`
+          local me = rawget(_G, "mars_earth")
+          return (me and me.planetariumExitRequested) == true
+        `, true).then((res) => {
+          planetariumExitPollBusy = false;
+          if (state.planetariumShowActive && res && (res["1"] === true || res[1] === true)) {
+            stopPlanetariumShow(false);
+          }
+        }).catch(() => {
+          planetariumExitPollBusy = false;
+        });
+      }, 220);
+    } else {
+      openSpace.executeLuaScript(`
+        local me = rawget(_G, "mars_earth")
+        if me then
+          me.planetariumShowActive = false
+          me.planetariumExitRequested = false
+        end
+        pcall(function() openspace.clearKey("ESC") end)
+      `);
+    }
+  }
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && state.planetariumShowActive) {
+      e.preventDefault();
+      stopPlanetariumShow(false);
+    }
+  });
+
   function stopPlanetariumShow(completed = false) {
     const activeMode = state.planetariumShowMode || "pc";
     state.planetariumShowActive = false;
     state.planetariumShowToken = (state.planetariumShowToken || 0) + 1;
 
+    setPlanetariumEscapeBinding(false);
     setCefGuiVisible(true);
     clearSiteGalleryHUDs();
     applyPlanetariumEnvironment(PLANETARIUM_PRESETS.pc);
@@ -3354,6 +3466,15 @@ document.addEventListener("DOMContentLoaded", () => {
         openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.CartesianPosition", { -1.13, 0.55, -2.0 })
         openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.Scale", 0.44)
         openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.FaceCamera", false)
+      end
+      if openspace.hasProperty("ScreenSpace.OverviewHUD.Enabled") then
+        openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.Enabled", false)
+        openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.Opacity", 1.0)
+        openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.UseRadiusAzimuthElevation", false)
+        openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.CartesianPosition", { -0.42, 0.03, -2.0 })
+        openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.Rotation", { 0.0, 0.0, 0.0 })
+        openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.FaceCamera", false)
+        openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.Scale", 1.19)
       end
     `);
 
@@ -3826,6 +3947,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const turnAmpDeg = cfg.turnAmpDeg || 0.0;
     const turnPeriodSec = cfg.turnPeriodSec || 18.0;
     const turnSweepDeg = cfg.turnSweepDeg || 0.0;
+    const untilEscape = Boolean(cfg.untilEscape);
+    const overviewEvents = Array.isArray(cfg.overviewEvents)
+      ? cfg.overviewEvents.map((ev) => ({ ...ev, shown: false, hidden: false }))
+      : [];
+    const postEventSpeedMps = cfg.postEventSpeedMps || speedMps;
     const label = cfg.label || "Surface Walk";
     const galleryItems = (cfg.gallerySiteKey && SITE_GALLERY_SEQUENCE[cfg.gallerySiteKey])
       ? SITE_GALLERY_SEQUENCE[cfg.gallerySiteKey].map((item, idx) => ({ ...item, siteKey: cfg.gallerySiteKey, siteIdx: idx, started: false, retracted: false }))
@@ -3871,7 +3997,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const now = performance.now();
         const elapsedMs = now - startTime;
-        const done = elapsedMs >= durationMs;
+        const done = !untilEscape && (elapsedMs >= durationMs);
 
         const dt = Math.min(1.5, Math.max(0.0, (now - prevTime) / 1000.0));
         prevTime = now;
@@ -3883,14 +4009,39 @@ document.addEventListener("DOMContentLoaded", () => {
           : 0.0) + turnSweepDeg * smoothFrac;
         const headingDeg = (baseHeading + turnOffset + 360.0) % 360.0;
         const radH = headingDeg * Math.PI / 180.0;
-        const stepMeters = speedMps * dt;
+        const lastEvEnd = overviewEvents.length > 0 ? overviewEvents[overviewEvents.length - 1].endMs : durationMs;
+        const curSpeedMps = (untilEscape && elapsedMs >= lastEvEnd) ? postEventSpeedMps : speedMps;
+        const stepMeters = curSpeedMps * dt;
         const cosLat = Math.max(0.01, Math.abs(Math.cos(curLat * Math.PI / 180.0)));
 
         curLat += (stepMeters * Math.cos(radH) / radius) * (180.0 / Math.PI);
         curLon += (stepMeters * Math.sin(radH) / (radius * cosLat)) * (180.0 / Math.PI);
 
-        const remaining = Math.max(0, Math.ceil((durationMs - elapsedMs) / 1000));
-        updatePlanetariumStatus(`${label} (${remaining}s)`);
+        for (const ev of overviewEvents) {
+          if (!ev.shown && elapsedMs >= ev.startMs) {
+            ev.shown = true;
+            showPlanetariumOverviewHUD(ev.file);
+          }
+          if (!ev.hidden && elapsedMs >= ev.endMs) {
+            ev.hidden = true;
+            hidePlanetariumOverviewHUD(token);
+          }
+        }
+
+        const activeEv = overviewEvents.find((ev) => elapsedMs >= ev.startMs && elapsedMs < ev.endMs);
+        const nextEv = overviewEvents.find((ev) => elapsedMs < ev.startMs);
+        if (activeEv) {
+          const rem = Math.max(0, Math.ceil((activeEv.endMs - elapsedMs) / 1000));
+          updatePlanetariumStatus(`${activeEv.label} (${rem}s)`);
+        } else if (untilEscape && elapsedMs >= lastEvEnd) {
+          updatePlanetariumStatus("Mars Walk (Press Esc to Exit)");
+        } else if (untilEscape && elapsedMs >= durationMs && nextEv) {
+          const rem = Math.max(0, Math.ceil((nextEv.startMs - elapsedMs) / 1000));
+          updatePlanetariumStatus(`${label} (${rem}s)`);
+        } else {
+          const remaining = Math.max(0, Math.ceil((durationMs - elapsedMs) / 1000));
+          updatePlanetariumStatus(`${label} (${remaining}s)`);
+        }
 
         for (const item of galleryItems) {
           if (!item.started && elapsedMs >= item.startMs) {
@@ -4006,6 +4157,7 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       clearTourOverlayQuietly();
       dismissHUD();
+      setPlanetariumEscapeBinding(true);
       setCefGuiVisible(false);
       await ensureSiteGalleryRenderables();
       applyPlanetariumEnvironment(preset);
@@ -4156,7 +4308,13 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!(await walkInSideView("Mars", 30000, myToken, {
         ...altGaleCfg,
         speedMps: 1000.0 * preset.walkSpeedFactor,
+        postEventSpeedMps: 750.0 * preset.walkSpeedFactor,
         turnSweepDeg: -12.0,
+        untilEscape: true,
+        overviewEvents: [
+          { startMs: 30000, endMs: 40000, file: "hud_overview_location_mars_gale.png", label: "Mars General Overview" },
+          { startMs: 43000, endMs: 53000, file: "hud_comparison_matrix.png", label: "Comparison Matrix" }
+        ],
         label: "South Gale Walkabout"
       }))) return;
 
