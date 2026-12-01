@@ -13,6 +13,10 @@ class OpenSpaceClient {
     this.callbacks = {};
     this.onConnectListeners = [];
     this.onDisconnectListeners = [];
+    this.reconnectDelayMs = 1500;
+    this._reconnectTimer = null;
+    this._manualDisconnect = false;
+    this._connectPromise = null;
   }
 
   get isConnected() {
@@ -27,53 +31,128 @@ class OpenSpaceClient {
     this.onDisconnectListeners.push(fn);
   }
 
+  _flushPendingCallbacks(fallbackValue = null) {
+    const entries = Object.values(this.callbacks);
+    this.callbacks = {};
+    entries.forEach((entry) => {
+      if (entry && entry.timer) clearTimeout(entry.timer);
+      if (entry && typeof entry.resolve === "function") {
+        try {
+          entry.resolve(fallbackValue);
+        } catch (e) {
+          // Ignore callback settlement errors
+        }
+      }
+    });
+  }
+
+  _scheduleReconnect() {
+    if (this._manualDisconnect || this._reconnectTimer) return;
+    this._reconnectTimer = setTimeout(() => {
+      this._reconnectTimer = null;
+      if (!this.connected && !this._manualDisconnect) {
+        this.connect();
+      }
+    }, this.reconnectDelayMs);
+  }
+
   connect() {
-    return new Promise((resolve) => {
+    if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
+      return this._connectPromise || Promise.resolve(this.connected);
+    }
+    if (this._reconnectTimer) {
+      clearTimeout(this._reconnectTimer);
+      this._reconnectTimer = null;
+    }
+    this._manualDisconnect = false;
+
+    this._connectPromise = new Promise((resolve) => {
       try {
         const url = `ws://${this.host}:${this.port}`;
-        this.ws = new WebSocket(url);
-
-        this.ws.onopen = () => {
-          this.connected = true;
-          // Send JS API 1.0.0 Handshake
-          const handshake = {
-            type: "apiHandshake",
-            apiVersion: { major: 1, minor: 0, patch: 0 }
-          };
-          this.ws.send(JSON.stringify(handshake));
-          this.onConnectListeners.forEach(fn => fn());
-          resolve(true);
+        const ws = new WebSocket(url);
+        this.ws = ws;
+        let settled = false;
+        const finish = (ok) => {
+          if (!settled) {
+            settled = true;
+            this._connectPromise = null;
+            resolve(ok);
+          }
         };
 
-        this.ws.onmessage = (event) => {
+        ws.onopen = () => {
+          if (this.ws !== ws) return;
+          this.connected = true;
+          try {
+            const handshake = {
+              type: "apiHandshake",
+              apiVersion: { major: 1, minor: 0, patch: 0 }
+            };
+            ws.send(JSON.stringify(handshake));
+          } catch (e) {
+            console.warn("Failed sending OpenSpace handshake:", e);
+          }
+          this.onConnectListeners.forEach((fn) => {
+            try { fn(); } catch (e) { console.warn("onConnect listener error:", e); }
+          });
+          finish(true);
+        };
+
+        ws.onmessage = (event) => {
+          if (this.ws !== ws) return;
           try {
             const data = JSON.parse(event.data);
             if (data.topic !== undefined && this.callbacks[data.topic]) {
-              this.callbacks[data.topic](data.payload);
+              const entry = this.callbacks[data.topic];
               delete this.callbacks[data.topic];
+              if (entry.timer) clearTimeout(entry.timer);
+              entry.resolve(data.payload);
             }
           } catch (e) {
             console.warn("Message parsing error:", e);
           }
         };
 
-        this.ws.onclose = () => {
+        ws.onclose = () => {
+          if (this.ws !== ws) return;
+          const wasConnected = this.connected;
           this.connected = false;
-          this.onDisconnectListeners.forEach(fn => fn());
+          this._flushPendingCallbacks(null);
+          if (wasConnected) {
+            this.onDisconnectListeners.forEach((fn) => {
+              try { fn(); } catch (e) { console.warn("onDisconnect listener error:", e); }
+            });
+          }
+          finish(false);
+          this._scheduleReconnect();
         };
 
-        this.ws.onerror = (err) => {
+        ws.onerror = (err) => {
           console.warn("OpenSpace WebSocket connection error (is OpenSpace running?):", err);
+          if (this.ws === ws && ws.readyState !== WebSocket.OPEN) {
+            finish(false);
+          }
         };
       } catch (err) {
         console.warn("WebSocket init failed:", err);
+        this._connectPromise = null;
+        this._scheduleReconnect();
         resolve(false);
       }
     });
+
+    return this._connectPromise;
   }
 
-  executeLuaScript(script, returns = false) {
-    if (!this.connected || !this.ws) {
+  executeLuaScript(script, returns = false, timeoutMs = 4000) {
+    if (!this.connected || !this.ws || this.ws.readyState !== WebSocket.OPEN) {
+      if (this.connected && (!this.ws || this.ws.readyState !== WebSocket.OPEN)) {
+        this.connected = false;
+        this._flushPendingCallbacks(null);
+        this._scheduleReconnect();
+      } else if (!this.connected) {
+        this._scheduleReconnect();
+      }
       console.log("[Simulation] Lua script executed:", script);
       return Promise.resolve(null);
     }
@@ -89,10 +168,28 @@ class OpenSpaceClient {
     };
     return new Promise((resolve) => {
       if (returns) {
-        this.callbacks[topic] = resolve;
+        const timer = setTimeout(() => {
+          if (this.callbacks[topic]) {
+            delete this.callbacks[topic];
+            resolve(null);
+          }
+        }, Math.max(500, timeoutMs));
+        this.callbacks[topic] = { resolve, timer };
       }
-      this.ws.send(JSON.stringify(payload));
-      if (!returns) resolve(true);
+      try {
+        this.ws.send(JSON.stringify(payload));
+        if (!returns) resolve(true);
+      } catch (err) {
+        console.warn("Failed sending Lua script over WebSocket:", err);
+        if (returns && this.callbacks[topic]) {
+          clearTimeout(this.callbacks[topic].timer);
+          delete this.callbacks[topic];
+        }
+        this.connected = false;
+        this._flushPendingCallbacks(null);
+        this._scheduleReconnect();
+        resolve(null);
+      }
     });
   }
 

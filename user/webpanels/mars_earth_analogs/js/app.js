@@ -47,6 +47,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // OpenSpace API & Gemini Services
   const openSpace = new OpenSpaceAPI();
   const geminiService = new GeminiService(window.CONFIG);
+  let hasConnectedOnce = false;
 
   // Camera focus targets centered in the left viewport area (offset by the right-hand webpanel)
   // At altitude ~240-260 km, full geographic feature (e.g. 154-km Gale Crater) is recognizable and complete
@@ -197,6 +198,9 @@ document.addEventListener("DOMContentLoaded", () => {
   // 1. OpenSpace Connection & Initial Scene Configuration
   // ----------------------------------------------------
   openSpace.onConnect(() => {
+    const isInitialConnect = !hasConnectedOnce;
+    hasConnectedOnce = true;
+
     if (statusOpenSpace) statusOpenSpace.innerText = "OpenSpace: Connected";
     if (dotOpenSpace) dotOpenSpace.className = "status-dot online";
 
@@ -210,23 +214,27 @@ document.addEventListener("DOMContentLoaded", () => {
     // Ensure red Mars texture is enabled
     openSpace.setPropertyValue("Scene.Mars.Renderable.Layers.ColorLayers.Mars_Texture.Enabled", true);
 
-    // Make Gale Crater pin and label visible and legible; ensure Earth pins/labels are hidden initially
-    openSpace.setPropertyValue("Scene.MarsTagGaleCrater.Renderable.Enabled", true);
-    openSpace.setPropertyValue("Scene.MarsGaleCraterLabel.Renderable.Enabled", true);
-    ["Aralkum", "McMurdo", "Lut", "Uyuni"].forEach((s) => {
-      openSpace.setPropertyValue(`Scene.EarthTag${s}.Renderable.Enabled`, false);
-      openSpace.setPropertyValue(`Scene.EarthLabel${s}.Renderable.Enabled`, false);
-    });
+    if (isInitialConnect && !state.planetariumShowActive) {
+      // Make Gale Crater pin and label visible and legible; ensure Earth pins/labels are hidden initially
+      openSpace.setPropertyValue("Scene.MarsTagGaleCrater.Renderable.Enabled", true);
+      openSpace.setPropertyValue("Scene.MarsGaleCraterLabel.Renderable.Enabled", true);
+      ["Aralkum", "McMurdo", "Lut", "Uyuni"].forEach((s) => {
+        openSpace.setPropertyValue(`Scene.EarthTag${s}.Renderable.Enabled`, false);
+        openSpace.setPropertyValue(`Scene.EarthLabel${s}.Renderable.Enabled`, false);
+      });
+    }
 
     // Allow standard orbital rolling during general navigation; DisableRoll is only enabled in Side View
-    openSpace.executeLuaScript(`
-      if openspace.hasProperty("NavigationHandler.OrbitalNavigator.FollowAnchorNodeRotation") then
-        openspace.setPropertyValueSingle("NavigationHandler.OrbitalNavigator.FollowAnchorNodeRotation", true)
-      end
-      if openspace.hasProperty("NavigationHandler.OrbitalNavigator.DisableRoll") then
-        openspace.setPropertyValueSingle("NavigationHandler.OrbitalNavigator.DisableRoll", false)
-      end
-    `);
+    if (!state.planetariumShowActive && !state.isSideViewActive) {
+      openSpace.executeLuaScript(`
+        if openspace.hasProperty("NavigationHandler.OrbitalNavigator.FollowAnchorNodeRotation") then
+          openspace.setPropertyValueSingle("NavigationHandler.OrbitalNavigator.FollowAnchorNodeRotation", true)
+        end
+        if openspace.hasProperty("NavigationHandler.OrbitalNavigator.DisableRoll") then
+          openspace.setPropertyValueSingle("NavigationHandler.OrbitalNavigator.DisableRoll", false)
+        end
+      `);
+    }
 
     // Register OpenSpace Lua Topographic Curve Walking Engine & WASD keybindings
     const wasdRegisterLua = `
@@ -361,8 +369,10 @@ document.addEventListener("DOMContentLoaded", () => {
     `;
     openSpace.executeLuaScript(wasdRegisterLua);
 
-    // Initial camera flight to Gale Crater on Mars centered in left viewport region (~240 km altitude)
-    openSpace.flyToGeo("Mars", -5.41, 137.19, 240000.0, 2.5);
+    if (isInitialConnect && !state.planetariumShowActive) {
+      // Initial camera flight to Gale Crater on Mars centered in left viewport region (~240 km altitude)
+      openSpace.flyToGeo("Mars", -5.41, 137.19, 240000.0, 2.5);
+    }
   });
 
   openSpace.onDisconnect(() => {
@@ -3392,7 +3402,47 @@ document.addEventListener("DOMContentLoaded", () => {
           openspace.action.registerAction({
             Identifier = "mars_earth.ExitPlanetariumShow",
             Name = "Exit Planetarium Show",
-            Command = "local me = rawget(_G, 'mars_earth'); if me and me.planetariumShowActive then me.planetariumExitRequested = true end",
+            Command = [=[
+              local me = rawget(_G, "mars_earth")
+              if me then
+                me.planetariumExitRequested = true
+                me.planetariumShowActive = false
+              end
+              pcall(function() openspace.clearKey("ESC") end)
+              if openspace.hasProperty("Modules.CefWebGui.Visible") then
+                openspace.setPropertyValueSingle("Modules.CefWebGui.Visible", true)
+              end
+              pcall(function()
+                if openspace.pathnavigation and openspace.pathnavigation.stop then
+                  openspace.pathnavigation.stop()
+                end
+              end)
+              if openspace.hasProperty("NavigationHandler.OrbitalNavigator.IdleMotion.Apply") then
+                openspace.setPropertyValueSingle("NavigationHandler.OrbitalNavigator.IdleMotion.Apply", false)
+              end
+              if openspace.hasProperty("NavigationHandler.OrbitalNavigator.DisableRoll") then
+                openspace.setPropertyValueSingle("NavigationHandler.OrbitalNavigator.DisableRoll", false)
+              end
+              if openspace.hasProperty("RenderEngine.GlobalBlackout.Factor") then
+                openspace.setPropertyValueSingle("RenderEngine.GlobalBlackout.Factor", 0.0, 0.2)
+              end
+              local huds = {
+                "ScreenSpace.OverviewHUD.Enabled",
+                "ScreenSpace.OverlayLegendHUD.Enabled",
+                "ScreenSpace.SiteGalleryCalloutDot.Enabled",
+                "ScreenSpace.SiteGalleryHUD1.Enabled",
+                "ScreenSpace.SiteGalleryHUD2.Enabled",
+                "ScreenSpace.SiteGalleryHUD3.Enabled",
+                "ScreenSpace.SiteGalleryHUD4.Enabled",
+                "ScreenSpace.SiteGalleryLine1.Enabled",
+                "ScreenSpace.SiteGalleryLine2.Enabled",
+                "ScreenSpace.SiteGalleryLine3.Enabled",
+                "ScreenSpace.SiteGalleryLine4.Enabled"
+              }
+              for _, h in ipairs(huds) do
+                if openspace.hasProperty(h) then openspace.setPropertyValueSingle(h, false) end
+              end
+            ]=],
             Documentation = "Exits the active Planetarium Show",
             GuiPath = "/Analog Surface Walk",
             IsLocal = true
@@ -3401,12 +3451,20 @@ document.addEventListener("DOMContentLoaded", () => {
         end)
       `);
       planetariumExitTimer = setInterval(() => {
-        if (!state.planetariumShowActive || planetariumExitPollBusy) return;
+        if (!state.planetariumShowActive) {
+          if (planetariumExitTimer) {
+            clearInterval(planetariumExitTimer);
+            planetariumExitTimer = null;
+          }
+          planetariumExitPollBusy = false;
+          return;
+        }
+        if (planetariumExitPollBusy) return;
         planetariumExitPollBusy = true;
         openSpace.executeLuaScript(`
           local me = rawget(_G, "mars_earth")
           return (me and me.planetariumExitRequested) == true
-        `, true).then((res) => {
+        `, true, 1500).then((res) => {
           planetariumExitPollBusy = false;
           if (state.planetariumShowActive && res && (res["1"] === true || res[1] === true)) {
             stopPlanetariumShow(false);
@@ -3414,7 +3472,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }).catch(() => {
           planetariumExitPollBusy = false;
         });
-      }, 220);
+      }, 180);
     } else {
       openSpace.executeLuaScript(`
         local me = rawget(_G, "mars_earth")
@@ -3428,7 +3486,10 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && state.planetariumShowActive) {
+    const isShowBtnActive =
+      (btnPlanetariumShow && btnPlanetariumShow.classList.contains("active")) ||
+      (btnPlanetariumShowDome && btnPlanetariumShowDome.classList.contains("active"));
+    if (e.key === "Escape" && (state.planetariumShowActive || isShowBtnActive)) {
       e.preventDefault();
       stopPlanetariumShow(false);
     }
@@ -3438,63 +3499,83 @@ document.addEventListener("DOMContentLoaded", () => {
     const activeMode = state.planetariumShowMode || "pc";
     state.planetariumShowActive = false;
     state.planetariumShowToken = (state.planetariumShowToken || 0) + 1;
+    state.isSideViewActive = false;
+    state.sideViewSiteKey = null;
 
-    setPlanetariumEscapeBinding(false);
-    setCefGuiVisible(true);
-    clearSiteGalleryHUDs();
-    applyPlanetariumEnvironment(PLANETARIUM_PRESETS.pc);
+    if (planetariumExitTimer) {
+      clearInterval(planetariumExitTimer);
+      planetariumExitTimer = null;
+    }
+    planetariumExitPollBusy = false;
 
-    if (btnPlanetariumShow) {
-      btnPlanetariumShow.classList.remove("active");
-      btnPlanetariumShow.setAttribute("aria-pressed", "false");
-    }
-    if (btnPlanetariumShowDome) {
-      btnPlanetariumShowDome.classList.remove("active");
-      btnPlanetariumShowDome.setAttribute("aria-pressed", "false");
-    }
-    if (labelPlanetariumShow) {
-      labelPlanetariumShow.innerText = "Planetarium Show (PC)";
-    }
-    if (labelPlanetariumShowDome) {
-      labelPlanetariumShowDome.innerText = "Planetarium Show (Dome)";
-    }
-    if (completed) {
-      updatePlanetariumStatus("Complete", activeMode);
-      updatePlanetariumStatus("Ready", activeMode === "dome" ? "pc" : "dome");
-    } else {
-      updatePlanetariumStatus("Ready", "pc");
-      updatePlanetariumStatus("Ready", "dome");
-    }
+    try {
+      setPlanetariumEscapeBinding(false);
+      setCefGuiVisible(true);
+      clearSiteGalleryHUDs();
+      applyPlanetariumEnvironment(PLANETARIUM_PRESETS.pc);
 
-    openSpace.executeLuaScript(`
-      if openspace.hasProperty("RenderEngine.GlobalBlackout.Factor") then
-        openspace.setPropertyValueSingle("RenderEngine.GlobalBlackout.Factor", 0.0, 0.25)
-      end
-      if openspace.hasProperty("ScreenSpace.OverlayLegendHUD.Enabled") then
-        openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.UseRadiusAzimuthElevation", false)
-        openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.CartesianPosition", { -1.13, 0.55, -2.0 })
-        openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.Scale", 0.44)
-        openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.FaceCamera", false)
-      end
-      if openspace.hasProperty("ScreenSpace.OverviewHUD.Enabled") then
-        openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.Enabled", false)
-        openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.Opacity", 1.0)
-        openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.UseRadiusAzimuthElevation", false)
-        openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.CartesianPosition", { -0.42, 0.03, -2.0 })
-        openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.Rotation", { 0.0, 0.0, 0.0 })
-        openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.FaceCamera", false)
-        openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.Scale", 1.19)
-      end
-    `);
+      openSpace.executeLuaScript(`
+        pcall(function()
+          if openspace.pathnavigation and openspace.pathnavigation.stop then
+            openspace.pathnavigation.stop()
+          end
+        end)
+        if openspace.hasProperty("RenderEngine.GlobalBlackout.Factor") then
+          openspace.setPropertyValueSingle("RenderEngine.GlobalBlackout.Factor", 0.0, 0.25)
+        end
+        if openspace.hasProperty("ScreenSpace.OverlayLegendHUD.Enabled") then
+          openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.Enabled", false)
+          openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.UseRadiusAzimuthElevation", false)
+          openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.CartesianPosition", { -1.13, 0.55, -2.0 })
+          openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.Scale", 0.44)
+          openspace.setPropertyValueSingle("ScreenSpace.OverlayLegendHUD.FaceCamera", false)
+        end
+        if openspace.hasProperty("ScreenSpace.OverviewHUD.Enabled") then
+          openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.Enabled", false)
+          openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.Opacity", 1.0)
+          openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.UseRadiusAzimuthElevation", false)
+          openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.CartesianPosition", { -0.42, 0.03, -2.0 })
+          openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.Rotation", { 0.0, 0.0, 0.0 })
+          openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.FaceCamera", false)
+          openspace.setPropertyValueSingle("ScreenSpace.OverviewHUD.Scale", 1.19)
+        end
+      `);
 
-    if (!completed) {
-      const activeSite = getActiveSiteData();
-      setSitePinsVisible((activeSite && activeSite.globe) || "Mars", true);
-      setIdleMotion(false);
-      openSpace.setPropertyValue("NavigationHandler.OrbitalNavigator.DisableRoll", false);
-      clearTourOverlayQuietly();
-      dismissHUD();
-      renderScienceAccordion();
+      if (!completed) {
+        const activeSite = getActiveSiteData();
+        setSitePinsVisible((activeSite && activeSite.globe) || "Mars", true);
+        setIdleMotion(false);
+        openSpace.setPropertyValue("NavigationHandler.OrbitalNavigator.DisableRoll", false);
+        clearTourOverlayQuietly();
+        dismissHUD();
+        renderScienceAccordion();
+      }
+    } catch (err) {
+      console.error("Error while stopping Planetarium Show:", err);
+    } finally {
+      if (btnPlanetariumShow) {
+        btnPlanetariumShow.classList.remove("active");
+        btnPlanetariumShow.setAttribute("aria-pressed", "false");
+        btnPlanetariumShow.disabled = false;
+      }
+      if (btnPlanetariumShowDome) {
+        btnPlanetariumShowDome.classList.remove("active");
+        btnPlanetariumShowDome.setAttribute("aria-pressed", "false");
+        btnPlanetariumShowDome.disabled = false;
+      }
+      if (labelPlanetariumShow) {
+        labelPlanetariumShow.innerText = "Planetarium Show (PC)";
+      }
+      if (labelPlanetariumShowDome) {
+        labelPlanetariumShowDome.innerText = "Planetarium Show (Dome)";
+      }
+      if (completed) {
+        updatePlanetariumStatus("Complete", activeMode);
+        updatePlanetariumStatus("Ready", activeMode === "dome" ? "pc" : "dome");
+      } else {
+        updatePlanetariumStatus("Ready", "pc");
+        updatePlanetariumStatus("Ready", "dome");
+      }
     }
   }
 
@@ -4066,6 +4147,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         openSpace.executeLuaScript(`
           local me = rawget(_G, "mars_earth")
+          if me and me.planetariumExitRequested then return end
           if me then me.heading = ${headingDeg} end
           local topoAlt = me and me.getTopographicAlt('${globe}', ${curLat}, ${curLon}) or ${curAlt}
           local alt = topoAlt + ${altOffset}
@@ -4168,7 +4250,9 @@ document.addEventListener("DOMContentLoaded", () => {
       clearTourOverlayQuietly();
       dismissHUD();
       setPlanetariumEscapeBinding(true);
-      setCefGuiVisible(false);
+      if (preset.mode === "dome") {
+        setCefGuiVisible(false);
+      }
       await ensureSiteGalleryRenderables();
       applyPlanetariumEnvironment(preset);
       selectSite("mars_gale", false);
@@ -4335,12 +4419,16 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch (err) {
       console.error("Planetarium Show error:", err);
       stopPlanetariumShow(false);
+    } finally {
+      if (state.planetariumShowActive && state.planetariumShowToken === myToken) {
+        stopPlanetariumShow(false);
+      }
     }
   }
 
   if (btnPlanetariumShow) {
     btnPlanetariumShow.addEventListener("click", () => {
-      if (state.planetariumShowActive && state.planetariumShowMode === "pc") {
+      if ((state.planetariumShowActive && state.planetariumShowMode === "pc") || btnPlanetariumShow.classList.contains("active")) {
         stopPlanetariumShow(false);
       } else {
         runPlanetariumShow("pc");
@@ -4350,7 +4438,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (btnPlanetariumShowDome) {
     btnPlanetariumShowDome.addEventListener("click", () => {
-      if (state.planetariumShowActive && state.planetariumShowMode === "dome") {
+      if ((state.planetariumShowActive && state.planetariumShowMode === "dome") || btnPlanetariumShowDome.classList.contains("active")) {
         stopPlanetariumShow(false);
       } else {
         runPlanetariumShow("dome");
