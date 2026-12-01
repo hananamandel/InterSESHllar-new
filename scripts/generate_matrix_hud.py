@@ -280,7 +280,7 @@ def build_rows_data(weights=None):
         'title': "WEIGHTED OVERALL MATCH",
         'color': (56, 189, 248),
         'is_overall': True,
-        'mars_baseline': f"Decision Matrix Weights: T:{norm_w['thermal']*100:.0f}% A:{norm_w['astrobiology']*100:.0f}% D:{norm_w['dynamics']*100:.0f}% M:{norm_w['moisture']*100:.0f}% R:{norm_w['radiation']*100:.0f}%",
+        'mars_baseline': f"Weights: T:{norm_w['thermal']*100:.0f}% A:{norm_w['astrobiology']*100:.0f}% D:{norm_w['dynamics']*100:.0f}% M:{norm_w['moisture']*100:.0f}% R:{norm_w['radiation']*100:.0f}%",
         'values': overall_values
     })
 
