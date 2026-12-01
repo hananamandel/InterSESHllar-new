@@ -2862,9 +2862,19 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  function setCefGuiVisible(visible) {
+    openSpace.executeLuaScript(`
+      if openspace.hasProperty("Modules.CefWebGui.Visible") then
+        openspace.setPropertyValueSingle("Modules.CefWebGui.Visible", ${visible ? "true" : "false"})
+      end
+    `);
+  }
+
   function stopPlanetariumShow(completed = false) {
     state.planetariumShowActive = false;
     state.planetariumShowToken = (state.planetariumShowToken || 0) + 1;
+
+    setCefGuiVisible(true);
 
     if (btnPlanetariumShow) {
       btnPlanetariumShow.classList.remove("active");
@@ -3150,19 +3160,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     return new Promise((resolve) => {
       const startTime = performance.now();
-      let lastSend = 0;
 
-      const step = (now) => {
+      const step = () => {
         if (!state.planetariumShowActive || state.planetariumShowToken !== token) {
           resolve(false);
           return;
         }
+        const now = performance.now();
         const raw = Math.min(1.0, (now - startTime) / durationMs);
-        if (raw < 1.0 && (now - lastSend) < 33) {
-          requestAnimationFrame(step);
-          return;
-        }
-        lastSend = now;
 
         const e = raw * raw * (3.0 - 2.0 * raw);
         const alt = sAlt * Math.pow(tAlt / sAlt, e);
@@ -3202,11 +3207,11 @@ document.addEventListener("DOMContentLoaded", () => {
           state.sideViewSiteKey = siteKey;
           resolve(true);
         } else {
-          requestAnimationFrame(step);
+          setTimeout(step, 33);
         }
       };
 
-      requestAnimationFrame(step);
+      setTimeout(step, 0);
     });
   }
 
@@ -3250,24 +3255,19 @@ document.addEventListener("DOMContentLoaded", () => {
     return new Promise((resolve) => {
       const startTime = performance.now();
       let prevTime = startTime;
-      let lastSend = 0;
 
-      const step = (now) => {
+      const step = () => {
         if (!state.planetariumShowActive || state.planetariumShowToken !== token) {
           resolve(false);
           return;
         }
 
+        const now = performance.now();
         const elapsedMs = now - startTime;
         const done = elapsedMs >= durationMs;
-        if (!done && (now - lastSend) < 33) {
-          requestAnimationFrame(step);
-          return;
-        }
 
-        const dt = Math.min(0.15, Math.max(0.0, (now - prevTime) / 1000.0));
+        const dt = Math.min(1.5, Math.max(0.0, (now - prevTime) / 1000.0));
         prevTime = now;
-        lastSend = now;
 
         const headingDeg = turnAmpDeg > 0
           ? (baseHeading + turnAmpDeg * Math.sin((2.0 * Math.PI * (elapsedMs / 1000.0)) / turnPeriodSec)) % 360.0
@@ -3316,11 +3316,11 @@ document.addEventListener("DOMContentLoaded", () => {
         if (done) {
           resolve(true);
         } else {
-          requestAnimationFrame(step);
+          setTimeout(step, 33);
         }
       };
 
-      requestAnimationFrame(step);
+      setTimeout(step, 0);
     });
   }
 
@@ -3388,6 +3388,7 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       clearTourOverlayQuietly();
       dismissHUD();
+      setCefGuiVisible(false);
       selectSite("mars_gale", false);
 
       // 1) Frame Mars globally if needed, then Mars Idle Mode (10s)
